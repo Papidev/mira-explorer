@@ -1336,6 +1336,26 @@ describe("visitor place search", () => {
     expect(screen.getByRole("heading", { name: "Renamed Colosseum" })).toBeInTheDocument();
   });
 
+  it("opens the online place when a local copy shares its slug, from the link and either marker", async () => {
+    const online = { ...pois[0], id: "online-id", slug: "shared", name: "Online Place" };
+    const localCopy = { ...pois[1], id: "shared", name: "Local Copy" };
+    window.history.replaceState(null, "", "/rome/shared");
+    render(
+      <CityExplorer
+        citySlug="rome"
+        cityName="Rome"
+        coordinates={[12.5, 41.9]}
+        initialZoom={15}
+        pois={[online, localCopy]}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Online Place" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/rome/shared");
+    clickMapMarker("Local Copy");
+    expect(await screen.findByRole("heading", { name: "Online Place" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/rome/shared");
+  });
+
   it.each(["?person=vespasian", "/museum?person=vespasian"])(
     "opens a shared Person URL %s",
     async (query) => {

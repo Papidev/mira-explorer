@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.29.8
+
+### Patch Changes
+
+- Open a shared place link even when two places on the Rome map share its slug, preferring the online publication.
+
 ## 0.29.7
 
 ### Patch Changes
