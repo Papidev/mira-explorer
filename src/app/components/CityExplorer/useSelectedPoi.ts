@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Poi } from "@/types/Poi";
+import { findPoiBySlug } from "@/utils/findPoiBySlug";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
@@ -52,15 +53,7 @@ export const useSelectedPoi = (
   const slug = url.pathname.startsWith(`${cityPath}/`)
     ? decode(url.pathname.slice(cityPath.length + 1)) || null
     : null;
-  const matches = slug === null ? [] : pois.filter((poi) => slugOf(poi) === slug);
-  const selectedPoiId =
-    slug === null
-      ? null
-      : matches.length === 1
-        ? matches[0].id
-        : matches.length === 0
-          ? (aliases[slug] ?? null)
-          : null;
+  const selectedPoiId = slug === null ? null : (findPoiBySlug(pois, aliases, slug)?.id ?? null);
 
   useEffect(() => {
     const poi = pois.find(({ id }) => id === selectedPoiId);

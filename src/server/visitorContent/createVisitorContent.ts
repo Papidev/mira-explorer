@@ -4,6 +4,7 @@ import type { createPublicCatalog } from "@/server/publicCatalog";
 import type { PublicStoryContent } from "@/server/storyWorkflow/storyContent";
 import type { Poi } from "@/types/Poi";
 import { compareBirthDates } from "@/utils/compareBirthDates";
+import { findPoiBySlug } from "@/utils/findPoiBySlug";
 import { toVisitorCity, toVisitorPerson, toVisitorStory } from "./adapters";
 
 /** A link names a place by slug (`/rome/<slug>`); `poiId` and local IDs replaced online still resolve. */
@@ -37,13 +38,7 @@ const findLinkedPoi = (
   aliases: Record<string, string>,
   { poi: slug, poiId }: PoiLink,
 ) => {
-  if (slug) {
-    const matches = pois.filter((poi) => (poi.slug ?? poi.id) === slug);
-    if (matches.length === 1) return matches[0];
-    return matches.length === 0 && aliases[slug]
-      ? pois.find((poi) => poi.id === aliases[slug])
-      : undefined;
-  }
+  if (slug) return findPoiBySlug(pois, aliases, slug);
   return poiId ? pois.find((poi) => poi.id === (aliases[poiId] ?? poiId)) : undefined;
 };
 

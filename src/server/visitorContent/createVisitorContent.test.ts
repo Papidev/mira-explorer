@@ -158,6 +158,15 @@ describe("Visitor Content map", () => {
   ])("finds the POI a link points to: %o", async (link, id) => {
     expect((await mapOf(online)).findLinkedPoi(link)?.id).toBe(id);
   });
+
+  it("opens the online publication when a local-only POI shares its slug", async () => {
+    const map = await mapOf(online, {
+      ...local,
+      getPois: () => [{ ...castle, id: "colosseum", wikidataId: undefined }],
+    });
+    expect(map.pois).toHaveLength(2);
+    expect(map.findLinkedPoi({ poi: "colosseum" })?.id).toBe(online.pois[0].id);
+  });
 });
 
 describe("Visitor Content Stories and People", () => {
