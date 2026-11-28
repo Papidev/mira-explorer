@@ -134,6 +134,19 @@ describe("Visitor Content map", () => {
     expect(map.publishedCounts).toEqual({ places: 1, people: 3 });
   });
 
+  it("keeps online main images with their credits", async () => {
+    const mainImage = {
+      id: "image",
+      commonsPageUrl: "https://commons.wikimedia.org/wiki/File:Colosseum.jpg",
+      thumbnailUrl: "https://upload.wikimedia.org/colosseum.jpg",
+      originalImageUrl: "https://upload.wikimedia.org/colosseum-original.jpg",
+      license: "CC BY-SA 4.0",
+      attribution: "A photographer",
+    };
+    const map = await mapOf({ ...online, pois: [{ ...online.pois[0], mainImage }] });
+    expect(map.mainImages).toEqual({ [online.pois[0].id]: mainImage });
+  });
+
   it.each([
     [{ poi: "colosseum" }, online.pois[0].id],
     [{ poi: "colosseum-local" }, online.pois[0].id],
