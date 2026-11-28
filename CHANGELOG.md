@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.29.7
+
+### Patch Changes
+
+- Show the homepage's cover and discoveries from online content, with their current names, images and links.
+
 ## 0.29.6
 
 ### Patch Changes

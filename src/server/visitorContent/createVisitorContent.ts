@@ -188,6 +188,10 @@ export const createVisitorContent = ({
         pois,
         categoryDefinitions: [...categories.values()],
         aliases,
+        /** Online POIs' main images with their credits, by POI ID; map POIs carry only the URL. */
+        mainImages: Object.fromEntries(
+          published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
+        ),
         // Totals count online publications only, not local-only POIs.
         publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
         findLinkedPoi: (link: PoiLink) => findLinkedPoi(pois, aliases, link),

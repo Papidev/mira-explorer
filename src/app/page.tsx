@@ -9,7 +9,8 @@ import {
 } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
-import catalog from "../../data/public/catalog.json";
+import { connection } from "next/server";
+import { visitorContent } from "@/server/visitorContent";
 import { WorkInProgressNotice } from "@/app/components/ui/WorkInProgress";
 import { HomeHeroStory } from "@/app/components/HomeHeroStory";
 import { ImageAttribution } from "@/app/components/ImageAttribution";
@@ -33,20 +34,24 @@ export const metadata: Metadata = {
   },
 };
 
-// The homepage reads the local catalog. Online slugs of its picks keep their links canonical
-// instead of redirecting from the local ID; a missing entry still redirects.
-const onlineSlugs: Record<string, string> = {
-  "castle-of-the-holy-angel": "castel-sant-angelo",
-  "cloisters-of-bramante": "chiostro-del-bramante",
+// Picks by online slug. Missing or failed online reads hide them; local content never replaces them.
+const readPicks = async () => {
+  await connection();
+  const map = await visitorContent.map("rome");
+  if (map.status !== "found") return [];
+  return ["castel-sant-angelo", "piazza-navona", "chiostro-del-bramante", "forum-boarium"].flatMap(
+    (slug) => {
+      const poi = map.findLinkedPoi({ poi: slug });
+      const mainImage = poi && map.mainImages[poi.id];
+      return poi && mainImage ? [{ poi, mainImage }] : [];
+    },
+  );
 };
-const homePoiPath = ({ id }: { id: string }) => poiPath({ id, slug: onlineSlugs[id] });
 
-const Home = () => {
-  const cover =
-    catalog.pois.find(({ poi }) => poi.id === "castle-of-the-holy-angel") ?? catalog.pois[0];
-  const discoveries = ["piazza-navona", "cloisters-of-bramante", "forum-boarium"]
-    .map((id) => catalog.pois.find(({ poi }) => poi.id === id))
-    .filter((entry) => entry !== undefined);
+const Home = async () => {
+  const picks = await readPicks();
+  const cover = picks.find(({ poi }) => poi.slug === "castel-sant-angelo");
+  const discoveries = picks.filter((pick) => pick !== cover);
 
   return (
     <div className="bg-canvas text-ink min-h-screen">
@@ -117,7 +122,7 @@ const Home = () => {
               </h1>
             </div>
 
-            {cover && <HomeHeroStory cover={cover} href={homePoiPath(cover.poi)} />}
+            {cover && <HomeHeroStory cover={cover} href={poiPath(cover.poi)} />}
 
             <div className="lg:col-start-1">
               <div className="text-ink-muted space-y-4 text-base/7 sm:text-lg/8">
@@ -287,7 +292,7 @@ const Home = () => {
                   {discoveries.map(({ poi, mainImage }) => (
                     <article key={poi.id}>
                       <Link
-                        href={homePoiPath(poi)}
+                        href={poiPath(poi)}
                         className="group focus-visible:outline-focus block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
                       >
                         <div className="bg-surface-muted relative aspect-4/3 overflow-hidden rounded-xl">
