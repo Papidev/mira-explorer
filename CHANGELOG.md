@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.29.10
+
+### Patch Changes
+
+- Remove three local Rome places that duplicated online publications (Veii, Forte Antenne and Mausoleo di Sant'Urbano martire), and the unused Geo Place input file.
+
 ## 0.29.9
 
 ### Patch Changes
