@@ -166,7 +166,6 @@ Explorer only reads these files. Generation and its diagnostics live in [Mira Ad
 
 | Artifact                           | Location                                                 |
 | ---------------------------------- | -------------------------------------------------------- |
-| Geo Place input                    | `data/<city>/pois/raw.geojson`                           |
 | App-ready POIs                     | `data/<city>/pois/pois.geojson`                          |
 | POI categories                     | `data/<city>/pois/categories.json`                       |
 | Story Content and image candidates | `data/<city>/stories/<poi-id>/story.json`, `images.json` |

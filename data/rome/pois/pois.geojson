@@ -1797,23 +1797,6 @@
       "geoPlaceId": "way/102599282"
     },
     {
-      "id": "area-archeologica-di-piano-della-comunit",
-      "type": "Feature",
-      "properties": {
-        "name": "Area Archeologica di Piano della Comunità",
-        "wikipedia": "it:Veio"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.4004576,
-          42.0243443
-        ]
-      },
-      "geoPlaceId": "way/102699361",
-      "wikidataId": "Q677935"
-    },
-    {
       "id": "area-archeologica-di-piazza-d-armi",
       "type": "Feature",
       "properties": {
@@ -7455,23 +7438,6 @@
       "geoPlaceId": "way/111671157"
     },
     {
-      "id": "forte-antenne",
-      "type": "Feature",
-      "properties": {
-        "name": "Forte Antenne",
-        "wikipedia": "it:Forte Antenne"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.5007543,
-          41.9380991
-        ]
-      },
-      "geoPlaceId": "node/7707694030",
-      "wikidataId": "Q3748511"
-    },
-    {
       "id": "forte-ardeatino",
       "wikidataId": "Q3748513",
       "type": "Feature",
@@ -8619,23 +8585,6 @@
         ]
       },
       "geoPlaceId": "way/51706579"
-    },
-    {
-      "id": "mausoleo-di-sant-urbano-martire",
-      "type": "Feature",
-      "properties": {
-        "name": "Mausoleo di Sant'Urbano martire",
-        "wikipedia": "it:Mausoleo di Sant'Urbano martire"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.5349541,
-          41.8386547
-        ]
-      },
-      "geoPlaceId": "way/531279782",
-      "wikidataId": "Q18785491"
     },
     {
       "id": "mausoleo-di-tor-di-quinto",
