@@ -7472,22 +7472,6 @@
       "wikidataId": "Q3748511"
     },
     {
-      "id": "forte-appia-antica",
-      "type": "Feature",
-      "properties": {
-        "name": "Forte Appia Antica"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          12.5295652,
-          41.8414879
-        ]
-      },
-      "geoPlaceId": "node/7707694035",
-      "wikidataId": "Q3748512"
-    },
-    {
       "id": "forte-ardeatino",
       "wikidataId": "Q3748513",
       "type": "Feature",
