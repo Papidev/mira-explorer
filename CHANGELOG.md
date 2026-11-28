@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.29.9
+
+### Patch Changes
+
+- Remove Forte Appia Antica from the Rome map: it is an active military base closed to visitors.
+
 ## 0.29.8
 
 ### Patch Changes
