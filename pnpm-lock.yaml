@@ -15,8 +15,8 @@ importers:
         specifier: 2.2.0
         version: 2.2.0(react@19.3.0)
       '@mira/shared':
-        specifier: github:Papidev/mira-shared#bde07f3c8f48906a62d148d8e1c55adea4ec1da2
-        version: https://codeload.github.com/Papidev/mira-shared/tar.gz/bde07f3c8f48906a62d148d8e1c55adea4ec1da2(zod@4.6.7)
+        specifier: github:Papidev/mira-shared#8d988dd22c12b576fe8986982f619c07ab755948
+        version: https://codeload.github.com/Papidev/mira-shared/tar.gz/8d988dd22c12b576fe8986982f619c07ab755948(zod@4.6.7)
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.4.6(@babel/core@7.29.13)(@types/node@26.6.6)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react@19.3.0)
@@ -893,8 +893,8 @@ packages:
   '@maplibre/vt-pbf@4.3.3':
     resolution: {integrity: sha512-dEe5XUd64RQbxNxy2OzIkJnwNDWjVmSXjCd0A7zLirm7QJ/WWbmtDFIkfsiM4yt1cplqzG6oSivRYeWx1SM1yg==}
 
-  '@mira/shared@https://codeload.github.com/Papidev/mira-shared/tar.gz/bde07f3c8f48906a62d148d8e1c55adea4ec1da2':
-    resolution: {tarball: https://codeload.github.com/Papidev/mira-shared/tar.gz/bde07f3c8f48906a62d148d8e1c55adea4ec1da2}
+  '@mira/shared@https://codeload.github.com/Papidev/mira-shared/tar.gz/8d988dd22c12b576fe8986982f619c07ab755948':
+    resolution: {tarball: https://codeload.github.com/Papidev/mira-shared/tar.gz/8d988dd22c12b576fe8986982f619c07ab755948}
     version: 0.1.0
     peerDependencies:
       zod: ^4.4.3
@@ -4653,7 +4653,7 @@ snapshots:
       '@types/geojson': 7946.0.16
       pbf: 5.1.2
 
-  '@mira/shared@https://codeload.github.com/Papidev/mira-shared/tar.gz/bde07f3c8f48906a62d148d8e1c55adea4ec1da2(zod@4.6.7)':
+  '@mira/shared@https://codeload.github.com/Papidev/mira-shared/tar.gz/8d988dd22c12b576fe8986982f619c07ab755948(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 

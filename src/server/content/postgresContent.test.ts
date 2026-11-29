@@ -52,6 +52,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await pool.query(
         await readFile(new URL("./schema/007-person-images.sql", import.meta.url), "utf8"),
       );
+      await pool.query(
+        await readFile(new URL("./schema/008-person-source-contexts.sql", import.meta.url), "utf8"),
+      );
     });
     beforeEach(async () => {
       await pool.query(
@@ -287,6 +290,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         [read.bind(null, "inventory"), "", "pois"],
         [read.bind(null, "stories"), `?ids=${saved.detail.id}&people=omit`, "stories"],
         [readPeople, `?ids=${personId}`, "people"],
+        [readPeople, `?wikidataIds=${saved.people[0].wikidataId}`, "people"],
       ] as const) {
         expect((await send(query, "")).status).toBe(401);
         const response = await send(query);
@@ -316,6 +320,11 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         `?ids=${personId},${personId}`,
         `?ids=${personId}&extra=1`,
         `?ids=${Array.from({ length: 101 }, (_, index) => `p${index}`).join(",")}`,
+        "?wikidataIds=vespasian",
+        "?wikidataIds=Q1419,Q1419",
+        `?wikidataIds=Q1419&ids=${personId}`,
+        "?wikidataIds=Q1419&wikidataIds=Q1419",
+        `?wikidataIds=${Array.from({ length: 101 }, (_, index) => `Q${index + 1}`).join(",")}`,
       ])
         expect((await readPeople(query)).status).toBe(400);
     });
@@ -2487,6 +2496,80 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         await reader.query("RESET ROLE");
         reader.release();
       }
+    });
+
+    it("keeps Person source contexts for the Admin only, and reads People saved without them", async () => {
+      const older = example();
+      const next = example();
+      await prepare([older, next]);
+      await repository.saveStory(older);
+      const [saved] = await repository.getAdminPeopleByWikidataIds(["Q1419"]);
+      expect(saved).toMatchObject({ personId: "vespasian", wikidataId: "Q1419" });
+      expect(saved).not.toHaveProperty("sourceContextWikidataIds");
+      expect(saved).not.toHaveProperty("wikipediaPages");
+
+      const sourceContext = {
+        sourceContextWikidataIds: ["Q10285"],
+        wikipediaPages: [
+          {
+            language: "en",
+            pageId: 32364,
+            title: "Vespasian",
+            url: "https://en.wikipedia.org/wiki/Vespasian",
+            wikidataId: "Q1419",
+          },
+        ],
+      };
+      const update = {
+        ...older.people[0],
+        ...sourceContext,
+        expectedProfileVersion: older.people[0].profileVersion,
+        profileVersion: randomUUID(),
+      };
+      expect(await repository.savePerson(update)).toBe("saved");
+      // A client that omits them keeps the saved source contexts.
+      const { sourceContextWikidataIds, wikipediaPages, ...withoutContext } = update;
+      expect(sourceContextWikidataIds && wikipediaPages).toBeTruthy();
+      await repository.savePerson({
+        ...withoutContext,
+        expectedProfileVersion: update.profileVersion,
+        profileVersion: randomUUID(),
+      });
+      expect(await repository.getAdminPeople(["vespasian"])).toMatchObject([sourceContext]);
+      expect(await repository.getAdminPeopleByWikidataIds(["Q1419", "Q2"])).toMatchObject([
+        { personId: "vespasian", ...sourceContext },
+      ]);
+      const visitor = await repository.getPerson("vespasian");
+      expect(visitor).toBeDefined();
+      expect(visitor).not.toHaveProperty("sourceContextWikidataIds");
+      expect(visitor).not.toHaveProperty("wikipediaPages");
+      const reader = await pool.connect();
+      try {
+        await reader.query("SET ROLE historical_explorer_reader");
+        await expect(
+          reader.query("SELECT wikipedia_pages FROM content.people WHERE id = 'vespasian'"),
+        ).rejects.toThrow(/permission denied/);
+      } finally {
+        await reader.query("RESET ROLE");
+        reader.release();
+      }
+
+      // A first Story publication stores them too.
+      next.people[0] = {
+        ...next.people[0],
+        ...sourceContext,
+        wikidataId: "Q1001",
+        person: { ...next.people[0].person, id: "titus", name: "Titus" },
+      };
+      next.detail.story.relatedPeople[0] = {
+        ...next.detail.story.relatedPeople[0],
+        personId: "titus",
+        name: "Titus",
+      };
+      await repository.saveStory(next);
+      expect(await repository.getAdminPeopleByWikidataIds(["Q1001"])).toMatchObject([
+        { personId: "titus", ...sourceContext },
+      ]);
     });
 
     it("updates one shared profile without letting delayed POI payloads overwrite it", async () => {

@@ -197,6 +197,72 @@
     }
   },
   {
+    "kind": "person",
+    "valid": true,
+    "body": {
+      "profileVersion": "4f439aad-eb8e-44df-8130-d47b5b406a2d",
+      "wikidataId": "Q1419",
+      "generation": {
+        "provider": "ollama",
+        "model": "example-model",
+        "completedAt": "2026-10-22T10:00:00.000Z"
+      },
+      "person": {
+        "id": "vespasian",
+        "name": "Vespasian",
+        "textFormat": "markdown",
+        "content": {
+          "description": [
+            {
+              "text": "A Roman emperor.",
+              "sourceIds": ["wikipedia"]
+            },
+            {
+              "text": "He commissioned the amphitheatre.",
+              "sourceIds": ["wikipedia"]
+            }
+          ],
+          "curiosities": []
+        },
+        "sources": [
+          {
+            "id": "wikipedia",
+            "kind": "wikipedia",
+            "language": "en",
+            "pageId": 32364,
+            "title": "Vespasian",
+            "url": "https://en.wikipedia.org/wiki/Vespasian",
+            "revisionId": 123456,
+            "acquiredAt": "2026-10-22T09:00:00.000Z"
+          }
+        ],
+        "linkedPois": [
+          {
+            "id": "e08721b4-d3ff-4dfa-8885-a70614e85b6c",
+            "city": "rome",
+            "name": "Colosseum",
+            "coordinates": {
+              "lat": 41.8902,
+              "lng": 12.4922
+            },
+            "categoryIds": []
+          }
+        ],
+        "updatedAt": "2026-10-22T10:00:00.000Z"
+      },
+      "expectedProfileVersion": "4f439aad-eb8e-44df-8130-d47b5b406a2d",
+      "sourceContextWikidataIds": ["Q10285"],
+      "wikipediaPages": [
+        {
+          "language": "en",
+          "pageId": 32364,
+          "title": "Vespasian",
+          "url": "https://en.wikipedia.org/wiki/Vespasian"
+        }
+      ]
+    }
+  },
+  {
     "kind": "catalog",
     "valid": false,
     "body": {
@@ -505,6 +571,72 @@
         "updatedAt": "2026-10-22T10:00:00.000Z"
       },
       "expectedProfileVersion": null
+    }
+  },
+  {
+    "kind": "person",
+    "valid": false,
+    "body": {
+      "profileVersion": "4f439aad-eb8e-44df-8130-d47b5b406a2d",
+      "wikidataId": "Q1419",
+      "generation": {
+        "provider": "ollama",
+        "model": "example-model",
+        "completedAt": "2026-10-22T10:00:00.000Z"
+      },
+      "person": {
+        "id": "vespasian",
+        "name": "Vespasian",
+        "textFormat": "markdown",
+        "content": {
+          "description": [
+            {
+              "text": "A Roman emperor.",
+              "sourceIds": ["wikipedia"]
+            },
+            {
+              "text": "He commissioned the amphitheatre.",
+              "sourceIds": ["wikipedia"]
+            }
+          ],
+          "curiosities": []
+        },
+        "sources": [
+          {
+            "id": "wikipedia",
+            "kind": "wikipedia",
+            "language": "en",
+            "pageId": 32364,
+            "title": "Vespasian",
+            "url": "https://en.wikipedia.org/wiki/Vespasian",
+            "revisionId": 123456,
+            "acquiredAt": "2026-10-22T09:00:00.000Z"
+          }
+        ],
+        "linkedPois": [
+          {
+            "id": "e08721b4-d3ff-4dfa-8885-a70614e85b6c",
+            "city": "rome",
+            "name": "Colosseum",
+            "coordinates": {
+              "lat": 41.8902,
+              "lng": 12.4922
+            },
+            "categoryIds": []
+          }
+        ],
+        "updatedAt": "2026-10-22T10:00:00.000Z"
+      },
+      "expectedProfileVersion": "4f439aad-eb8e-44df-8130-d47b5b406a2d",
+      "sourceContextWikidataIds": ["Q10285", "Q10285"],
+      "wikipediaPages": [
+        {
+          "language": "en",
+          "pageId": 32364,
+          "title": "Vespasian",
+          "url": "https://en.wikipedia.org/wiki/Vespasian"
+        }
+      ]
     }
   }
 ]

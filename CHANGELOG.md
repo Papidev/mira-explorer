@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.30.0
+
+### Minor Changes
+
+- Let the Admin read saved People by Wikidata ID and store each Person's source contexts and Wikipedia pages, kept out of visitor reads.
+
 ## 0.29.11
 
 ### Patch Changes
