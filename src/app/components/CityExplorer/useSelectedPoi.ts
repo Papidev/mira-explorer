@@ -28,6 +28,16 @@ const decode = (segment: string) => {
   }
 };
 
+/** True while the details panel shows a place or Person; `serverOpen` is the server's answer. */
+export const useDetailsOpen = (citySlug: string, serverOpen: boolean) =>
+  useSyncExternalStore(
+    subscribe,
+    () =>
+      window.location.pathname.startsWith(`/${citySlug}/`) ||
+      new URLSearchParams(window.location.search).has("person"),
+    () => serverOpen,
+  );
+
 /** The selected place lives in the path (`/<city>/<slug>`), the selected Person in `?person=`. */
 export const useSelectedPoi = (
   citySlug: string,

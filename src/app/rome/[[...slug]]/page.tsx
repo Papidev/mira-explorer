@@ -104,7 +104,7 @@ const RomePage = async (props: Props) => {
         <Suspense
           fallback={
             <>
-              <RomeHeader />
+              <RomeHeader detailsOpen={Boolean(poi ?? first(rest.person))} />
               <div role="status" className="grid place-items-center">
                 <Spinner />
                 <span className="sr-only">Loading the map…</span>
