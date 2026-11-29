@@ -373,6 +373,16 @@ publication eligibility, schema or content.
   provenance and canonical profile (the visitor profile plus its image). Request
   1–100 distinct Person IDs. People that are unknown or not linked to a visible
   POI are absent.
+- `GET /api/admin/content/v1/people?wikidataIds=<Q-id>,<Q-id>` returns the same
+  `{ people: [...] }` shape for 1–100 distinct Wikidata IDs, so generation can
+  reuse a saved Person by identity. Send either `ids` or `wikidataIds`, not both.
+  Each saved Person also carries its Admin-only `sourceContextWikidataIds` (the
+  POI Wikidata IDs its Wikipedia pages were looked up for) and `wikipediaPages`
+  when they were saved. Person and Story writes accept both as optional fields; a
+  Person update that omits them keeps the saved values. People saved before
+  [`008-person-source-contexts.sql`](../src/server/content/schema/008-person-source-contexts.sql)
+  have neither field until the Admin backfills them. Visitor reads and the reader
+  role never receive them.
 
 Both reads select only the requested rows. The visitor views are
 `security_barrier`, so PostgreSQL cannot push a join condition into them: the

@@ -12,7 +12,7 @@ import {
   typeCategoryRuleWriteSchema,
 } from "@mira/shared";
 import { publishedCategorySchema, publishedPoiSummarySchema } from "@mira/shared";
-import { adminPeopleIdsSchema } from "@mira/shared";
+import { adminPeopleIdsSchema, adminPeopleWikidataIdsSchema } from "@mira/shared";
 import {
   authenticateContentRequest,
   contentErrorResponse,
@@ -52,16 +52,22 @@ const createOperationsHandler =
             { Allow: "GET" },
           );
         const parameters = new URL(request.url).searchParams;
-        const readIds = <T>(schema: z.ZodType<T>, optional: string[] = []) => {
+        const readIds = <T>(schema: z.ZodType<T>, optional: string[] = [], name = "ids") => {
           if (
-            [...parameters.keys()].some((key) => key !== "ids" && !optional.includes(key)) ||
-            [...parameters.keys(), "ids"].some((key) => parameters.getAll(key).length > 1) ||
-            !parameters.has("ids")
+            [...parameters.keys()].some((key) => key !== name && !optional.includes(key)) ||
+            [...parameters.keys(), name].some((key) => parameters.getAll(key).length > 1) ||
+            !parameters.has(name)
           )
-            throw new ContentHttpError(400, "invalid", "Expected one ids query parameter.");
-          return parseContentInput(schema, parameters.get("ids")!.split(","));
+            throw new ContentHttpError(400, "invalid", `Expected one ${name} query parameter.`);
+          return parseContentInput(schema, parameters.get(name)!.split(","));
         };
         if (resource === "people") {
+          if (parameters.has("wikidataIds"))
+            return contentJson({
+              people: await getRepository().getAdminPeopleByWikidataIds(
+                readIds(adminPeopleWikidataIdsSchema, [], "wikidataIds"),
+              ),
+            });
           const ids = readIds(adminPeopleIdsSchema);
           return contentJson({ people: await getRepository().getAdminPeople(ids) });
         }

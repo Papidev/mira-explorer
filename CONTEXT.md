@@ -181,6 +181,7 @@ _Avoid_: Merged catalog, visitor catalog, public catalog (the local build snapsh
 - Wikipedia supplies Person content, Wikidata canonical identity, and Commons image and rights metadata. Successfully generated People are available in the editorial workflow without separate approval.
 - Ambiguous identities remain unresolved rather than guessed. A Person failure preserves Story Content for review and retry without regenerating it, but blocks the POI's publication under the rules above.
 - Removing a Related Person removes only the Story reference, not the canonical Person. Every published Related Person links to a saved record.
+- A saved Person keeps its source contexts (the Wikidata IDs of the POIs its Wikipedia pages were looked up for) and those Wikipedia pages, for Admin regeneration only; visitors never receive them.
 - Resolution and navigation details are defined in [Person Architecture](docs/person-architecture.md).
 
 ### Images

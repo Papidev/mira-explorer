@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   adminInventorySchema,
   adminPeopleIdsSchema,
+  adminPeopleWikidataIdsSchema,
   adminSavedPersonSchema,
   adminSavedStorySchema,
   catalogBaselineSchema,
@@ -69,9 +70,11 @@ const categoryDefinitionsQuery = `SELECT COALESCE(jsonb_agg(jsonb_strip_nulls(js
 const catalogRevisionQuery = `SELECT 'revision', '',
   to_jsonb((SELECT revision FROM content.city_catalogs WHERE city = $1))`;
 
-// Exported for the test comparing it with the visitor profile.
+// Exported for the test comparing it with the visitor profile. Selects by Person ID ($1) or
+// Wikidata ID ($2); source contexts are Admin-only and absent on rows saved before them.
 export const adminPeopleQuery = `SELECT 'person' AS kind, p.id AS key,
-  jsonb_build_object('personId', p.id, 'wikidataId', p.wikidata_id,
+  jsonb_strip_nulls(jsonb_build_object('sourceContextWikidataIds', p.source_context_wikidata_ids,
+    'wikipediaPages', p.wikipedia_pages)) || jsonb_build_object('personId', p.id, 'wikidataId', p.wikidata_id,
     'profileVersion', p.profile_version, 'generation', p.generation,
     'person', jsonb_strip_nulls(jsonb_build_object('image', p.image)) || jsonb_build_object(
       'id', p.id, 'name', p.name, 'textFormat', 'markdown', 'content', p.content, 'sources', p.sources,
@@ -84,7 +87,7 @@ export const adminPeopleQuery = `SELECT 'person' AS kind, p.id AS key,
         FROM content.poi_categories c WHERE c.poi_id = poi.id), '[]'::jsonb)) ORDER BY poi.city, poi.id) AS pois
     FROM content.poi_people r JOIN content.pois poi ON poi.id = r.poi_id AND poi.removed_at IS NULL
     JOIN content.published_stories s ON s.poi_id = poi.id WHERE r.person_id = p.id) linked
-  WHERE p.id = ANY($1::text[]) AND linked.pois IS NOT NULL`;
+  WHERE (p.id = ANY($1::text[]) OR p.wikidata_id = ANY($2::text[])) AND linked.pois IS NOT NULL`;
 
 // One statement gives baseline callers one MVCC snapshot, even during concurrent writes.
 const categoriesBaselineQuery = `SELECT p.id AS "poiId", p.input_revision AS "inputRevision",
@@ -1014,8 +1017,9 @@ export const createPostgresContent = (
         if (candidate) {
           await client.query(
             `INSERT INTO content.people
-            (id, wikidata_id, profile_version, name, content, sources, generation, request_digest, image)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (id) DO NOTHING`,
+            (id, wikidata_id, profile_version, name, content, sources, generation, request_digest, image,
+              source_context_wikidata_ids, wikipedia_pages)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (id) DO NOTHING`,
             [
               candidate.person.id,
               candidate.wikidataId,
@@ -1026,6 +1030,10 @@ export const createPostgresContent = (
               JSON.stringify(candidate.generation),
               digest(candidate),
               candidate.person.image ? JSON.stringify(candidate.person.image) : null,
+              candidate.sourceContextWikidataIds
+                ? JSON.stringify(candidate.sourceContextWikidataIds)
+                : null,
+              candidate.wikipediaPages ? JSON.stringify(candidate.wikipediaPages) : null,
             ],
           );
         }
@@ -1107,7 +1115,9 @@ export const createPostgresContent = (
         throw new ContentWriteError("conflict", "A newer Person is already saved.");
       await client.query(
         `UPDATE content.people SET profile_version = $2, name = $3, content = $4,
-        sources = $5, generation = $6, request_digest = $7, image = COALESCE($8, image), updated_at = now() WHERE id = $1`,
+        sources = $5, generation = $6, request_digest = $7, image = COALESCE($8, image),
+        source_context_wikidata_ids = COALESCE($9, source_context_wikidata_ids),
+        wikipedia_pages = COALESCE($10, wikipedia_pages), updated_at = now() WHERE id = $1`,
         [
           input.person.id,
           input.profileVersion,
@@ -1117,6 +1127,8 @@ export const createPostgresContent = (
           JSON.stringify(input.generation),
           requestDigest,
           input.person.image ? JSON.stringify(input.person.image) : null,
+          input.sourceContextWikidataIds ? JSON.stringify(input.sourceContextWikidataIds) : null,
+          input.wikipediaPages ? JSON.stringify(input.wikipediaPages) : null,
         ],
       );
       return "saved" as const;
@@ -1177,7 +1189,15 @@ export const createPostgresContent = (
   },
 
   getAdminPeople: async (ids: string[]) => {
-    const read = await readUnchanged(pool, adminPeopleQuery, [adminPeopleIdsSchema.parse(ids)]);
+    const read = await readUnchanged(pool, adminPeopleQuery, [adminPeopleIdsSchema.parse(ids), []]);
+    return z.array(adminSavedPersonSchema).parse(read("person"));
+  },
+
+  getAdminPeopleByWikidataIds: async (wikidataIds: string[]) => {
+    const read = await readUnchanged(pool, adminPeopleQuery, [
+      [],
+      adminPeopleWikidataIdsSchema.parse(wikidataIds),
+    ]);
     return z.array(adminSavedPersonSchema).parse(read("person"));
   },
 
