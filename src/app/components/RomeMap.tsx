@@ -36,7 +36,10 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
 
   return (
     <>
-      <RomeHeader counts={publishedCounts} />
+      <RomeHeader
+        counts={publishedCounts}
+        detailsOpen={Boolean(initialSelectedPoi ?? initialPersonSlug)}
+      />
       {pois.length ? (
         <CityExplorer
           citySlug="rome"

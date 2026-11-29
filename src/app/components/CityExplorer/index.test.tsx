@@ -598,7 +598,7 @@ describe("visitor category filtering", () => {
     expect(window.location.search).toBe("?source=shared");
     expect(window.location.hash).toBe("#map");
     expect(window.history.length).toBe(historyLength);
-    expect(screen.queryByRole("heading", { level: 2, name: /A / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: /A / })).not.toBeInTheDocument();
 
     window.history.pushState(null, "", "/rome/gone");
     fireEvent.popState(window);

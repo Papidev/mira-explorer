@@ -5,11 +5,18 @@ import { MiraLogo } from "@/app/components/ui/MiraLogo";
 import { AppVersion } from "@/app/components/ui/AppVersion";
 import { ThemeSwitch } from "@/app/components/ui/ThemeSwitch";
 import { WorkInProgressNotice } from "@/app/components/ui/WorkInProgress";
+import { CityTitle } from "./CityTitle";
 
 // The city leads as the page title; the Mira brand signs off on the right with the app
 // tools, so the two serif names never read as one title. On phones only Rome, the bird and
 // the theme switch remain, so the map gets the screen.
-export const RomeHeader = ({ counts }: { counts?: { places: number; people: number } }) => (
+type Props = {
+  counts?: { places: number; people: number };
+  /** The page opens on a place or Person, whose name is then the page's h1. */
+  detailsOpen?: boolean;
+};
+
+export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
   <header className="bg-atlas max-sm:border-brand relative isolate overflow-hidden border-b border-white/15 text-white max-sm:border-b-2">
     <div
       aria-hidden="true"
@@ -32,9 +39,13 @@ export const RomeHeader = ({ counts }: { counts?: { places: number; people: numb
           <p className="text-brand mb-1.5 text-[9px]/3 font-bold tracking-[0.24em] uppercase max-sm:[text-box:trim-both_cap_alphabetic] sm:absolute sm:bottom-full sm:mb-2">
             Italy
           </p>
-          <h1 className="font-serif text-4xl/none tracking-tight [text-box:trim-both_cap_alphabetic] sm:text-5xl/none">
+          <CityTitle
+            citySlug="rome"
+            detailsOpen={detailsOpen}
+            className="font-serif text-4xl/none tracking-tight [text-box:trim-both_cap_alphabetic] sm:text-5xl/none"
+          >
             Rome
-          </h1>
+          </CityTitle>
         </div>
       </div>
       {/* Only where it fits on the header row; it never wraps onto a line of its own. */}

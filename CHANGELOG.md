@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.29.11
+
+### Patch Changes
+
+- Make the open place or person the page's main heading, so each Rome place page has one heading with its name; Rome stays the main heading of the city map.
+
 ## 0.29.10
 
 ### Patch Changes

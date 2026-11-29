@@ -68,7 +68,7 @@ export const DetailsPanel = ({
   // A closed drawer cannot take focus until its transition starts showing it.
   const focusPending = useRef(false);
   const focusHeading = () => {
-    const heading = scrollRef.current?.querySelector<HTMLElement>("h2");
+    const heading = scrollRef.current?.querySelector<HTMLElement>("h1");
     heading?.focus({ preventScroll: true });
     focusPending.current = Boolean(heading) && document.activeElement !== heading;
   };
