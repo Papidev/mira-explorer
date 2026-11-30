@@ -5,7 +5,7 @@ description: Use when the user asks to create, open, update, prepare, or describ
 
 # PR Generation
 
-Follow the shared Mira [pr-generation](../../../node_modules/@mira/shared/skills/pr-generation/SKILL.md) skill (run `pnpm install` first if `node_modules` is missing) for the title, body format, issue links, state, assignment and GitHub identity, then apply the Explorer steps below.
+Follow the shared [pr-generation](../../../node_modules/@papidev/toolkit/skills/pr-generation/SKILL.md) skill (run `pnpm install` first if `node_modules` is missing) for the title, body format, issue links, state, assignment and GitHub identity, then apply the Explorer steps below. Link the originating issue in `Papidev/mira-explorer`, where cross-repository Mira issues also live.
 
 Use the repo-local [push-branch](../push-branch/SKILL.md) skill when publishing the branch for a pull request.
 

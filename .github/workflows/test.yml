@@ -33,14 +33,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Shared with mira-admin (Papidev/mira-shared): skips documentation-only changes.
+      # Shared with all Papidev repositories (Papidev/toolkit): skips documentation-only changes.
       - name: Decide whether application checks are needed
         id: changes
-        uses: Papidev/mira-shared/.github/actions/changed@main
+        uses: Papidev/toolkit/.github/actions/changed@v1
 
       - name: Set up pnpm, Node.js and dependencies
         if: steps.changes.outputs.changed == 'true' || matrix.task == 'static'
-        uses: Papidev/mira-shared/.github/actions/setup@main
+        uses: Papidev/toolkit/.github/actions/setup@v1
         with:
           node-version-file: .nvmrc
 

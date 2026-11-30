@@ -5,4 +5,4 @@ description: Use when the user says they are starting a new task, new job, new w
 
 # New Task Branch
 
-Follow the shared Mira [new-task-branch](../../../node_modules/@mira/shared/skills/new-task-branch/SKILL.md) workflow (run `pnpm install` first if `node_modules` is missing). Explorer has no additional steps.
+Follow the shared [new-task-branch](../../../node_modules/@papidev/toolkit/skills/new-task-branch/SKILL.md) workflow (run `pnpm install` first if `node_modules` is missing). Explorer has no additional steps.
