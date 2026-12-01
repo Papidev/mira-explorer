@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.31.0
+
+### Minor Changes
+
+- Store each Related Person's Wikipedia link IDs with the Story for the Admin, kept out of visitor reads.
+
 ## 0.30.0
 
 ### Minor Changes
