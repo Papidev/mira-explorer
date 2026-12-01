@@ -25,7 +25,7 @@
   "dependencies": {
     "@headlessui/react": "2.2.10",
     "@heroicons/react": "2.2.0",
-    "@mira/shared": "github:Papidev/mira-shared#8d988dd22c12b576fe8986982f619c07ab755948",
+    "@mira/shared": "github:Papidev/mira-shared#ff24c5b3088bfb6bd89c819416c164ed4df5a5b9",
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.11.3",
     "clsx": "^2.1.1",

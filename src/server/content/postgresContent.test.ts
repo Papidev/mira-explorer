@@ -55,6 +55,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await pool.query(
         await readFile(new URL("./schema/008-person-source-contexts.sql", import.meta.url), "utf8"),
       );
+      await pool.query(
+        await readFile(
+          new URL("./schema/009-related-people-link-ids.sql", import.meta.url),
+          "utf8",
+        ),
+      );
     });
     beforeEach(async () => {
       await pool.query(
@@ -2492,6 +2498,33 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           "SELECT image FROM content.people WHERE id = 'vespasian'",
         );
         expect(response.rows[0].image).toEqual(write.people[0].person.image);
+      } finally {
+        await reader.query("RESET ROLE");
+        reader.release();
+      }
+    });
+
+    it("keeps Related People Wikipedia link IDs for the Admin only, and reads Stories saved without them", async () => {
+      const older = example();
+      const linked = example();
+      await prepare([older, linked]);
+      await repository.saveStory(older);
+      const linkIds = { vespasian: ["link-0123456789abcdef01234567"] };
+      await repository.saveStory({ ...linked, relatedPeopleLinkIds: linkIds });
+      const stories = await repository.getAdminStories("rome", [older.detail.id, linked.detail.id]);
+      expect(stories.find(({ detail }) => detail.id === older.detail.id)).not.toHaveProperty(
+        "relatedPeopleLinkIds",
+      );
+      expect(stories.find(({ detail }) => detail.id === linked.detail.id)).toMatchObject({
+        relatedPeopleLinkIds: linkIds,
+      });
+      expect(JSON.stringify(await repository.getStory(linked.detail.id))).not.toContain("link-");
+      const reader = await pool.connect();
+      try {
+        await reader.query("SET ROLE historical_explorer_reader");
+        await expect(
+          reader.query("SELECT wikipedia_link_ids FROM content.poi_people"),
+        ).rejects.toThrow(/permission denied/);
       } finally {
         await reader.query("RESET ROLE");
         reader.release();
