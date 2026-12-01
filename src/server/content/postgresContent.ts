@@ -1086,8 +1086,15 @@ export const createPostgresContent = (
       await client.query("DELETE FROM content.poi_people WHERE poi_id = $1", [poi.id]);
       for (const [position, person] of relatedPeople.entries())
         await client.query(
-          "INSERT INTO content.poi_people(poi_id, person_id, name, position, source_ids) VALUES ($1,$2,$3,$4,$5)",
-          [poi.id, person.personId, person.name, position, person.sourceIds],
+          "INSERT INTO content.poi_people(poi_id, person_id, name, position, source_ids, wikipedia_link_ids) VALUES ($1,$2,$3,$4,$5,$6)",
+          [
+            poi.id,
+            person.personId,
+            person.name,
+            position,
+            person.sourceIds,
+            input.relatedPeopleLinkIds?.[person.personId] ?? null,
+          ],
         );
       return "saved" as const;
     });
@@ -1177,7 +1184,11 @@ export const createPostgresContent = (
     const read = await readUnchanged(
       pool,
       `SELECT 'story' AS kind, story.id::text AS key,
-         jsonb_build_object('detail', story.response, 'generation', saved.generation) AS value
+         jsonb_build_object('detail', story.response, 'generation', saved.generation)
+         || COALESCE((SELECT jsonb_build_object('relatedPeopleLinkIds',
+           jsonb_object_agg(r.person_id, to_jsonb(r.wikipedia_link_ids)))
+           FROM content.poi_people r WHERE r.poi_id = saved.poi_id AND r.wikipedia_link_ids IS NOT NULL
+           HAVING count(*) > 0), '{}'::jsonb) AS value
        FROM content.visitor_stories story JOIN content.published_stories saved ON saved.poi_id = story.id
        WHERE story.city = $1 AND story.id = ANY($2::uuid[])`,
       [

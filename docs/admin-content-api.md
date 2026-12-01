@@ -367,7 +367,12 @@ publication eligibility, schema or content.
   People in `detail.story.relatedPeople`, and clients read their profiles through
   the People read below. The optional `&people=omit` is still accepted, with the
   same response, for Admin clients that send it; any other `people` value is
-  rejected.
+  rejected. A Story also carries its Admin-only `relatedPeopleLinkIds`, each
+  Related Person's Wikipedia link IDs keyed by Person ID, when the Story write
+  sent them; Stories saved before
+  [`009-related-people-link-ids.sql`](../src/server/content/schema/009-related-people-link-ids.sql)
+  or without them omit the field. Visitor reads and the reader role never
+  receive them.
 - `GET /api/admin/content/v1/people?ids=<person-id>,<person-id>` returns
   `{ people: [...] }` with each Person's identity, profile version, generation
   provenance and canonical profile (the visitor profile plus its image). Request
