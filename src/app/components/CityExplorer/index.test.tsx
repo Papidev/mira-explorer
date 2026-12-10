@@ -1318,7 +1318,7 @@ describe("visitor place search", () => {
       />,
     );
     expect(await screen.findByText("A shared Story.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Vespasian" }));
+    await user.click(screen.getByRole("link", { name: "Vespasian" }));
     expect(await screen.findByText("A shared biography.")).toBeInTheDocument();
     expect(new URLSearchParams(window.location.search).get("person")).toBe("vespasian");
     expect(window.location.pathname).toBe("/rome/colosseum");
@@ -1330,7 +1330,7 @@ describe("visitor place search", () => {
     expect(screen.getByRole("heading", { name: "Renamed Colosseum" })).toBeInTheDocument();
     expect(window.location.pathname + window.location.search).toBe("/rome/colosseum?source=share");
     expect(window.location.hash).toBe("#map");
-    await user.click(screen.getByRole("button", { name: "Vespasian" }));
+    await user.click(screen.getByRole("link", { name: "Vespasian" }));
     expect(await screen.findByRole("heading", { name: "Vespasian" })).toBeInTheDocument();
     clickMapMarker("Renamed Colosseum");
     expect(screen.getByRole("heading", { name: "Renamed Colosseum" })).toBeInTheDocument();

@@ -6,6 +6,9 @@ const slugOf = (poi: Pick<Poi, "id" | "slug">) => poi.slug ?? poi.id;
 export const poiPath = (city: string, poi: Pick<Poi, "id" | "slug">) =>
   `/${city}/${encodeURIComponent(slugOf(poi))}`;
 
+/** A Person's page, outside any city: a Person can be connected to places in several. */
+export const personPath = (slug: string) => `/people/${encodeURIComponent(slug)}`;
+
 /**
  * The POI a shared link names: by slug, then by ID, where `aliases` maps local IDs replaced online.
  * When POIs share a slug the first wins: online publications come first on the map.

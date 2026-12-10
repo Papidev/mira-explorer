@@ -31,6 +31,7 @@ vi.mock("@/server/visitorContent", async () => {
     visitorContent: createVisitorContent({
       online: {
         ...online,
+        getPeople: async () => [],
         getStory: async () => null,
         getPerson: async () => null,
         getPersonBySlug: async () => null,

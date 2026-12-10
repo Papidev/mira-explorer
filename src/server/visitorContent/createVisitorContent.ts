@@ -8,6 +8,7 @@ import { findLinkedPoi } from "@/utils/poiLink";
 import { toVisitorCity, toVisitorPerson, toVisitorStory } from "./adapters";
 
 type OnlineReads = {
+  getPeople: () => Promise<{ slug: string; wikidataId: string }[]>;
   getCity: (city: string) => Promise<PublishedCityPreview>;
   getStory: (id: string) => Promise<PublishedPoiDetail | null>;
   getPerson: (id: string) => Promise<PublishedPerson | null>;
@@ -143,44 +144,53 @@ export const createVisitorContent = ({
     return null;
   };
 
+  const readMap = async (city: string) => {
+    let published: PublishedCityPreview;
+    try {
+      published = await online.getCity(city);
+    } catch {
+      return unavailable;
+    }
+    const visitorCity = toVisitorCity(published);
+    const aliases: Record<string, string> = {};
+    const localPois = local.getPois(published.city).filter((poi) => {
+      const match = published.pois.find((candidate) => matchesPoiIdentity(poi, candidate));
+      if (match) aliases[poi.id] = match.id;
+      return !match && !published.removedPois?.some((removed) => matchesPoiIdentity(poi, removed));
+    });
+    const categories = new Map(
+      local.getCategoryDefinitions().map((category) => [category.id, category]),
+    );
+    for (const category of visitorCity.categoryDefinitions)
+      categories.set(category.id, { ...categories.get(category.id), ...category });
+    const pois = [...visitorCity.pois, ...localPois];
+    return {
+      status: "found" as const,
+      pois,
+      categoryDefinitions: [...categories.values()],
+      aliases,
+      /** Online POIs' main images with their credits, by POI ID; map POIs carry only the URL. */
+      mainImages: Object.fromEntries(
+        published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
+      ),
+      // Totals count online publications only, not local-only POIs.
+      publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
+      /** The POI a link names by slug or ID; see `findLinkedPoi`. */
+      findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(pois, aliases, link),
+    };
+  };
+
+  /** Local-only POIs on the city's map with the IDs of their Related People. */
+  const localStoryPeople = (city: string, pois: Poi[]) =>
+    pois.flatMap((poi) => {
+      const people = local.getStoryContent(city, poi.id)?.relatedPeople;
+      return people
+        ? [{ poi, personIds: people.flatMap(({ personId }) => (personId ? [personId] : [])) }]
+        : [];
+    });
+
   return {
-    map: async (city: string) => {
-      let published: PublishedCityPreview;
-      try {
-        published = await online.getCity(city);
-      } catch {
-        return unavailable;
-      }
-      const visitorCity = toVisitorCity(published);
-      const aliases: Record<string, string> = {};
-      const localPois = local.getPois(published.city).filter((poi) => {
-        const match = published.pois.find((candidate) => matchesPoiIdentity(poi, candidate));
-        if (match) aliases[poi.id] = match.id;
-        return (
-          !match && !published.removedPois?.some((removed) => matchesPoiIdentity(poi, removed))
-        );
-      });
-      const categories = new Map(
-        local.getCategoryDefinitions().map((category) => [category.id, category]),
-      );
-      for (const category of visitorCity.categoryDefinitions)
-        categories.set(category.id, { ...categories.get(category.id), ...category });
-      const pois = [...visitorCity.pois, ...localPois];
-      return {
-        status: "found" as const,
-        pois,
-        categoryDefinitions: [...categories.values()],
-        aliases,
-        /** Online POIs' main images with their credits, by POI ID; map POIs carry only the URL. */
-        mainImages: Object.fromEntries(
-          published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
-        ),
-        // Totals count online publications only, not local-only POIs.
-        publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
-        /** The POI a link names by slug or ID; see `findLinkedPoi`. */
-        findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(pois, aliases, link),
-      };
-    },
+    map: readMap,
 
     /** A POI's visible Story, by POI ID, legacy local ID or online UUID. */
     story: async (city: string, poiId: string) => {
@@ -205,6 +215,55 @@ export const createVisitorContent = ({
       } catch {
         return unavailable;
       }
+    },
+
+    /** A Person's page: the profile and the visible places connected to them, by city. */
+    personPage: async (slug: string) => {
+      try {
+        const found = await findPerson({ slug }, {});
+        if (!found) return notFound;
+        const { detail, person } = found;
+        const cities = detail
+          ? [...new Set(detail.linkedPois.map(({ city }) => city))]
+          : [local.getCatalogCity()];
+        const places = await Promise.all(
+          cities.map(async (city) => {
+            const map = await readMap(city);
+            if (map.status !== "found") throw new Error("Visitor content is unavailable.");
+            const ids = new Set(
+              detail
+                ? detail.linkedPois.map(({ id }) => id)
+                : localStoryPeople(city, map.pois)
+                    .filter(({ personIds }) => personIds.includes(person.id))
+                    .map(({ poi }) => poi.id),
+            );
+            return { city, pois: map.pois.filter(({ id }) => ids.has(id)) };
+          }),
+        );
+        // Only online People carry a Wikidata ID.
+        const wikidataId = detail
+          ? (await online.getPeople()).find((listed) => listed.slug === slug)?.wikidataId
+          : undefined;
+        return {
+          status: "found" as const,
+          person,
+          wikidataId,
+          places: places.filter(({ pois }) => pois.length),
+        };
+      } catch {
+        return unavailable;
+      }
+    },
+
+    /** Slugs of every Person with a page: online People and those of the local-only places. */
+    peopleSlugs: async () => {
+      const city = local.getCatalogCity();
+      const [published, map] = await Promise.all([online.getPeople(), readMap(city)]);
+      if (map.status !== "found") throw new Error("Visitor content is unavailable.");
+      const localSlugs = localStoryPeople(city, map.pois).flatMap(({ personIds }) =>
+        personIds.filter((id) => local.getPerson(id)),
+      );
+      return [...new Set([...published.map(({ slug }) => slug), ...localSlugs])];
     },
   };
 };

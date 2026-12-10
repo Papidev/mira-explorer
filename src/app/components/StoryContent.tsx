@@ -3,6 +3,7 @@ import { Topic } from "@/app/components/Topic/Topic";
 import { useStoryText } from "@/app/components/StoryText/useStoryText";
 import { StoryText } from "@/app/components/StoryText";
 import { WikipediaLinks } from "@/app/components/WikipediaLinks";
+import { personPath } from "@/utils/poiLink";
 
 const toOrdinal = (value: number) => {
   const remainder = value % 100;
@@ -42,6 +43,9 @@ const formatHistoricalTime = (time: NonNullable<HistoryInsight["time"]>) =>
       ? formatCenturyRange(time.startYear, time.endYear ?? time.startYear)
       : formatYearRange(time.startYear, time.endYear)
   }`;
+
+const personLink =
+  "text-link decoration-link-line hover:text-link-hover relative cursor-pointer font-semibold underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5";
 
 export const StoryContent = ({
   content,
@@ -157,16 +161,28 @@ export const StoryContent = ({
             Related People
           </h3>
           <ul className="mt-3 space-y-3">
-            {content.relatedPeople.map(({ name, personId }, index) => (
+            {content.relatedPeople.map(({ name, personId, slug }, index) => (
               <li
                 key={personId ?? `${name}-${index}`}
                 className="relative pl-5 before:absolute before:top-0 before:left-1 before:text-2xl before:leading-7 before:font-semibold before:text-sky-700 before:content-['•'] dark:before:text-sky-400"
               >
-                {personId && onOpenPerson ? (
+                {personId && slug && onOpenPerson ? (
+                  <a
+                    href={personPath(slug)}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                      event.preventDefault();
+                      onOpenPerson(personId);
+                    }}
+                    className={personLink}
+                  >
+                    {name}
+                  </a>
+                ) : personId && onOpenPerson ? (
                   <button
                     type="button"
                     onClick={() => onOpenPerson(personId)}
-                    className="text-link decoration-link-line hover:text-link-hover relative cursor-pointer font-semibold underline underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-1.5"
+                    className={personLink}
                   >
                     {name}
                   </button>

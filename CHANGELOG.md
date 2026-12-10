@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.0
+
+### Minor Changes
+
+- Give each Person their own page at /people/<slug>, so search engines can find People and the places connected to them.
+
 ## 0.31.3
 
 ### Patch Changes

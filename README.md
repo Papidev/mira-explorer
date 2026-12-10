@@ -140,6 +140,8 @@ The map loads online preview fields (name, coordinates, categories, introduction
 
 Visitor links use `/rome/colosseum`, `/rome?person=vespasian`, or `/rome/colosseum?person=vespasian`. Opening a Person from a POI keeps that POI in the URL; Back to the place or closing the Person removes only `person`. Browser Back/Forward restores both selections. Legacy `?poi=` and `?poiId=` links, POI IDs in the path, and local-catalog aliases permanently redirect to the canonical path; unknown places redirect to `/rome`. While online content is unavailable, links are left as they are. Other query parameters and the hash are preserved.
 
+Each Person also has an indexable page at `/people/<slug>`, outside any city, listing their visible places by city. The sitemap lists these pages, Story mentions link to them, and `/rome?person=` links declare them canonical.
+
 Online POI slugs are unique per city; Person slugs are global. Slugs are assigned once from the English Wikipedia title (Italian/title-name fallback) for POIs and the saved profile name for People. Accents and punctuation are normalized; homonyms receive numeric suffixes. Renames, regeneration and catalog removal do not release or change assigned slugs. Local-only catalog IDs already provide stable readable slugs.
 
 Schema changes live in [`src/server/content/schema/`](src/server/content/schema/). The application never runs them: the schema owner applies each file once, before deploying the code that needs it.

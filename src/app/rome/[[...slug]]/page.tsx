@@ -6,6 +6,7 @@ import { RefreshPoiCategories } from "@/app/components/RefreshPoiCategories";
 import { siteOpenGraph, toMetaDescription } from "@/app/site";
 import { visitorContent } from "@/server/visitorContent";
 import { poiPath } from "@/utils/poiLink";
+import { personMetadata } from "@/app/people/personMetadata";
 import { poiJsonLd, toJsonLdScript } from "../poiJsonLd";
 import { RomeMap } from "@/app/components/RomeMap";
 import { Spinner } from "@/app/components/ui/Spinner";
@@ -48,7 +49,13 @@ const poiDescription = (poi: Poi) =>
   toMetaDescription(poi.previewDescription ?? poi.shortDescription ?? cityDescription);
 
 export const generateMetadata = async (props: Props): Promise<Metadata> => {
-  const { poi } = await readLink(props);
+  const { poi, rest } = await readLink(props);
+  // A map link with an open Person points search engines at the Person's page.
+  const personSlug = first(rest.person);
+  if (personSlug) {
+    const found = await visitorContent.personPage(personSlug);
+    if (found.status === "found") return personMetadata(found.person);
+  }
   if (!poi)
     return {
       title: "Rome",
