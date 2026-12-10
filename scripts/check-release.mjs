@@ -51,6 +51,7 @@ if (current.version === previous.version && !initialRelease) {
           )) ||
         [
           "README.md",
+          ".gitattributes",
           "CONTEXT.md",
           "AGENTS.md",
           ".gitignore",
