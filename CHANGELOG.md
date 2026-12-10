@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.31.2
+
+### Patch Changes
+
+- Add a schema file that pins the slug trigger function's search path; slug assignment is unchanged.
+
 ## 0.31.1
 
 ### Patch Changes
