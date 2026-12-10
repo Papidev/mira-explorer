@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.31.3
+
+### Patch Changes
+
+- Visitor reads can use a separate read-only database login.
+
 ## 0.31.2
 
 ### Patch Changes

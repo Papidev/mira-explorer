@@ -6,12 +6,13 @@ export class ContentDatabaseConfigurationError extends Error {}
 // Parse fields explicitly: pg connection-string SSL options must never override verified TLS.
 export const contentDatabaseConfig = (
   environment: Record<string, string | undefined>,
+  url = environment.CONTENT_DATABASE_URL,
 ): PoolConfig => {
-  if (!environment.CONTENT_DATABASE_URL || !environment.CONTENT_DATABASE_CA)
+  if (!url || !environment.CONTENT_DATABASE_CA)
     throw new ContentDatabaseConfigurationError("Content database configuration is missing.");
   let target: URL;
   try {
-    target = new URL(environment.CONTENT_DATABASE_URL);
+    target = new URL(url);
   } catch {
     throw new ContentDatabaseConfigurationError("Invalid content database configuration.");
   }
@@ -52,13 +53,21 @@ export const contentDatabaseConfig = (
   }
 };
 
-let pool: Pool | undefined;
-export const getContentPool = () => {
-  if (!pool) {
-    pool = new Pool(contentDatabaseConfig(process.env));
-    // pg removes errored idle clients. Never log the driver error or credentials.
-    pool.on("error", () => console.error("Content database idle connection failed."));
-    if (process.env.VERCEL) attachDatabasePool(pool);
-  }
+const createPool = (url?: string) => {
+  const pool = new Pool(contentDatabaseConfig(process.env, url));
+  // pg removes errored idle clients. Never log the driver error or credentials.
+  pool.on("error", () => console.error("Content database idle connection failed."));
+  if (process.env.VERCEL) attachDatabasePool(pool);
   return pool;
 };
+
+let pool: Pool | undefined;
+/** The writer login, for the Admin content API. */
+export const getContentPool = () => (pool ??= createPool());
+
+let visitorPool: Pool | undefined;
+/** The reader login for visitor reads; the writer login until a reader login is configured. */
+export const getVisitorPool = () =>
+  (visitorPool ??= process.env.CONTENT_DATABASE_READER_URL
+    ? createPool(process.env.CONTENT_DATABASE_READER_URL)
+    : getContentPool());

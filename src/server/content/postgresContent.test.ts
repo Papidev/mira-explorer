@@ -18,6 +18,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
   "PostgreSQL content storage",
   () => {
     let pool: Pool;
+    let readerPool: Pool;
     let repository: ReturnType<typeof createPostgresContent>;
     let visitorReads: ReturnType<typeof createPostgresVisitorReads>;
     // Writes reach the repository only through the handler, which validates them.
@@ -46,7 +47,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         );
       pool = new Pool({ connectionString: target.toString(), max: 5 });
       repository = createPostgresContent(pool);
-      visitorReads = createPostgresVisitorReads(pool);
+      // Visitor reads run as the reader role, as they do online with a reader login.
+      readerPool = new Pool({
+        connectionString: target.toString(),
+        options: "-c role=historical_explorer_reader",
+        max: 1,
+      });
+      visitorReads = createPostgresVisitorReads(readerPool);
       vi.stubEnv("CONTENT_API_TOKEN", "integration-test-token-with-at-least-32-bytes");
       await pool.query("DROP SCHEMA IF EXISTS content CASCADE");
       await pool.query(
@@ -85,6 +92,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(new URL("./schema/011-visitor-reader-pois.sql", import.meta.url), "utf8"),
+      );
     });
     beforeEach(async () => {
       await pool.query(
@@ -92,6 +102,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       );
     });
     afterAll(async () => {
+      await readerPool?.end();
       await pool?.end();
       vi.unstubAllEnvs();
     });
@@ -2716,7 +2727,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         expect((await client.query("SELECT response FROM content.visitor_stories")).rowCount).toBe(
           1,
         );
-        await expect(client.query("SELECT FROM content.pois")).rejects.toMatchObject({
+        await expect(
+          client.query("SELECT wikipedia_pages FROM content.pois"),
+        ).rejects.toMatchObject({
           code: "42501",
         });
         for (const table of ["type_category_rules", "poi_type_category_assignments"])
