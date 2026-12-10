@@ -46,6 +46,8 @@ export const Markdown = ({
               onClick={
                 typeof personId === "string" && onOpenPerson
                   ? (event) => {
+                      // Modified clicks open the Person's page, as for any link.
+                      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
                       event.preventDefault();
                       onOpenPerson(personId);
                     }

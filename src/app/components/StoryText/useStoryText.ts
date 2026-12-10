@@ -1,5 +1,6 @@
 import type { PhrasingContent, RootContent } from "mdast";
 import type { PublicStoryContent } from "@/server/storyWorkflow/storyContent";
+import { personPath } from "@/utils/poiLink";
 import { createTextTree } from "./textTree";
 
 export const useStoryText = (
@@ -40,7 +41,9 @@ export const useStoryText = (
         if (start > cursor) parts.push({ type: "text", value: node.value.slice(cursor, start) });
         parts.push({
           type: "link",
-          url: `#person-${encodeURIComponent(match.personId!)}`,
+          url: match.slug
+            ? personPath(match.slug)
+            : `#person-${encodeURIComponent(match.personId!)}`,
           data: { hProperties: { "data-person-id": match.personId! } },
           children: [{ type: "text", value: node.value.slice(start, start + match.name.length) }],
         });

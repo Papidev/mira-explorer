@@ -31,7 +31,15 @@ export const createOnlineVisitorReads = (
     getShared,
     labels: (story) => (story ? [visitorLabels.poi(story.id)] : undefined),
   });
+  const getPeople = createPublishedRead(async () => getRepository().getPeople(), {
+    name: "people",
+    deployment,
+    getShared,
+    // Publications change who is listed, and they clear the map.
+    labels: (people) => (people.length ? [visitorLabels.map] : undefined),
+  });
   return {
+    getPeople: () => getPeople("all"),
     getCity: createPublishedRead(async (city) => getRepository().getCityPreviews(city), {
       name: "map",
       deployment,

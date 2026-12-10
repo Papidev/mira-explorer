@@ -54,6 +54,14 @@ export const createPostgresVisitorReads = (pool: Pool) => ({
     );
     return result ? publishedPoiDetailSchema.parse(result.response) : undefined;
   },
+  /** Slugs and Wikidata IDs of the People connected to a published POI. */
+  getPeople: async () => {
+    const { rows } = await pool.query(
+      `SELECT identity.slug, identity.wikidata_id AS "wikidataId" FROM content.visitor_people p
+       JOIN content.people identity ON identity.id = p.id ORDER BY identity.slug`,
+    );
+    return z.array(z.object({ slug: z.string(), wikidataId: z.string() })).parse(rows);
+  },
   getPerson: async (personId: string, bySlug = false) => {
     const {
       rows: [result],

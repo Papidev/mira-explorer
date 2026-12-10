@@ -95,6 +95,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await pool.query(
         await readFile(new URL("./schema/011-visitor-reader-pois.sql", import.meta.url), "utf8"),
       );
+      await pool.query(
+        await readFile(
+          new URL("./schema/012-visitor-reader-person-wikidata.sql", import.meta.url),
+          "utf8",
+        ),
+      );
     });
     beforeEach(async () => {
       await pool.query(
@@ -1056,6 +1062,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await repository.saveStory(write);
       const story = await visitorReads.getStory(write.detail.id);
       const person = await visitorReads.getPerson("vespasian");
+      expect(await visitorReads.getPeople()).toEqual([
+        { slug: person!.slug, wikidataId: expect.stringMatching(/^Q\d+$/) },
+      ]);
       await pool.query(
         `INSERT INTO content.type_category_rules(type_id,decision,category_ids,origin,revision,reason)
         VALUES ('Q1','mapped','["architecture"]','automatic',$1,'Old reason'),

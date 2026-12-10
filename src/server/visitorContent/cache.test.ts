@@ -183,6 +183,7 @@ describe("shared visitor cache", () => {
     const visit = () =>
       createOnlineVisitorReads(
         () => ({
+          getPeople: async () => [],
           getCityPreviews: async () => Promise.reject(new Error("unused")),
           getStory: async () => undefined,
           getPerson: async () => {

@@ -31,7 +31,7 @@ export const createPublicCatalog = (readCatalog: () => PublicCatalog) => ({
 
 export const publicCatalog = createPublicCatalog(() =>
   process.env.NODE_ENV === "production"
-    ? (snapshot as PublicCatalog)
+    ? (snapshot as unknown as PublicCatalog)
     : (JSON.parse(
         readFileSync(path.join(process.cwd(), "data", "public", "catalog.json"), "utf-8"),
       ) as PublicCatalog),

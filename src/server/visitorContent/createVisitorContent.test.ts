@@ -23,6 +23,7 @@ const contentOf = (
   createVisitorContent({
     online: {
       getCity: async () => emptyCity,
+      getPeople: async () => [],
       getStory: async () => null,
       getPerson: async () => null,
       getPersonBySlug: async () => null,
@@ -406,6 +407,19 @@ describe("Visitor Content local-only POIs", () => {
     expect(
       await visitorContent.person({ id: "unrelated-person" }, { city: "rome", poiId: "colosseum" }),
     ).toEqual({ status: "not-found" });
+  });
+
+  it("gives a local-only Person a page and a sitemap entry while their place is local", async () => {
+    let onlineCity = emptyCity;
+    const visitorContent = contentOf({ getCity: async () => onlineCity }, localCatalog);
+    expect(await visitorContent.peopleSlugs()).toEqual(["vespasian"]);
+    expect(await visitorContent.personPage("vespasian")).toMatchObject({
+      status: "found",
+      places: [{ city: "rome", pois: [{ id: "colosseum" }] }],
+    });
+    onlineCity = removal;
+    expect(await visitorContent.peopleSlugs()).toEqual([]);
+    expect(await visitorContent.personPage("vespasian")).toEqual({ status: "not-found" });
   });
 
   it("opens a local-only Person slug directly only while its Story remains visible", async () => {

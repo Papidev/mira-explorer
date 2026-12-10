@@ -34,9 +34,31 @@ vi.mock("@/server/visitorContent", async () => {
     visitorContent: createVisitorContent({
       online: {
         ...online,
+        getPeople: async () => [{ slug: "augustus", wikidataId: "Q1405" }],
         getStory: async () => null,
         getPerson: async () => null,
-        getPersonBySlug: async () => null,
+        getPersonBySlug: async (slug: string) =>
+          slug === "augustus"
+            ? {
+                id: "internal-augustus",
+                slug,
+                name: "Augustus",
+                textFormat: "markdown" as const,
+                content: {
+                  description: [
+                    { text: "The **first** emperor.", sourceIds: ["en"] },
+                    { text: "He rebuilt Rome.", sourceIds: ["en"] },
+                  ] as [
+                    { text: string; sourceIds: string[] },
+                    { text: string; sourceIds: string[] },
+                  ],
+                  curiosities: [],
+                },
+                sources: [],
+                linkedPois: [{ id: "0b6f3c1e-8c1a-4a55-9a51-1c2f8f7c9d10", city: "rome" } as never],
+                updatedAt: "2026-01-01T00:00:00Z",
+              }
+            : null,
       },
       local: publicCatalog,
     }),
@@ -44,6 +66,10 @@ vi.mock("@/server/visitorContent", async () => {
 });
 vi.mock("@/server/publicCatalog", () => ({
   publicCatalog: {
+    getCatalogCity: () => "rome",
+    getStoryContent: () => undefined,
+    getPerson: () => undefined,
+    getPersonBySlug: () => undefined,
     getPois: () => [
       {
         id: "local-place",
@@ -57,6 +83,8 @@ vi.mock("@/server/publicCatalog", () => ({
 }));
 
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
+import { renderToStaticMarkup } from "react-dom/server";
+import PersonPage, { generateMetadata as personPageMetadata } from "@/app/people/[slug]/page";
 import sitemap from "@/app/sitemap";
 import RomePage, { generateMetadata } from "./page";
 
@@ -99,6 +127,35 @@ describe("Rome link previews", () => {
   });
 });
 
+describe("Person links", () => {
+  it("points a map link with an open Person to the Person's page", async () => {
+    expect(await generateMetadata(propsFor("/rome?person=augustus"))).toMatchObject({
+      title: "Augustus",
+      description: "The first emperor.",
+      alternates: { canonical: "/people/augustus" },
+    });
+  });
+
+  it("gives the Person page its own metadata and links to their places", async () => {
+    const params = Promise.resolve({ slug: "augustus" });
+    expect(await personPageMetadata({ params })).toMatchObject({
+      alternates: { canonical: "/people/augustus" },
+    });
+    const html = renderToStaticMarkup(await PersonPage({ params }));
+    expect(html).toContain("He rebuilt Rome.");
+    expect(html).toContain('href="/rome/ara-pacis"');
+    expect(html).toContain("https://www.wikidata.org/wiki/Q1405");
+  });
+
+  it("answers an unknown Person with a 404", async () => {
+    await expect(PersonPage({ params: Promise.resolve({ slug: "nobody" }) })).rejects.toMatchObject(
+      {
+        digest: "NEXT_HTTP_ERROR_FALLBACK;404",
+      },
+    );
+  });
+});
+
 describe("Rome place links", () => {
   it.each([
     [
@@ -128,6 +185,7 @@ describe("sitemap", () => {
       "https://www.explorewithmira.app/rome",
       "https://www.explorewithmira.app/rome/ara-pacis",
       "https://www.explorewithmira.app/rome/local-place",
+      "https://www.explorewithmira.app/people/augustus",
     ]);
   });
 });

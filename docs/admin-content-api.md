@@ -32,12 +32,12 @@ Portable synthetic valid/invalid request fixtures are in `src/server/content/__f
 
 Configure only server-side environment variables, locally in `.env.local` and later in Vercel when deployment is authorized:
 
-| Variable                      | Value                                                                                                                                                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CONTENT_API_TOKEN`           | Random dedicated secret with at least 32 bytes of entropy. For example, generate 32 random bytes and encode them as hex. Missing or shorter configuration fails closed with 503.                            |
-| `CONTENT_DATABASE_URL`        | PostgreSQL URI containing a runtime writer login, percent-encoded password and database. On Vercel, use the Supabase shared transaction pooler hostname and port 6543.                                      |
-| `CONTENT_DATABASE_READER_URL` | Optional. Same format, with a runtime login that is a member of `historical_explorer_reader`. Visitor reads use it; without it they use the writer login. Apply `schema/011-visitor-reader-pois.sql` first. |
-| `CONTENT_DATABASE_CA`         | Supabase root CA PEM, with actual newlines or literal `\n` sequences. Required; TLS verifies both the certificate and hostname.                                                                             |
+| Variable                      | Value                                                                                                                                                                                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CONTENT_API_TOKEN`           | Random dedicated secret with at least 32 bytes of entropy. For example, generate 32 random bytes and encode them as hex. Missing or shorter configuration fails closed with 503.                                                                                |
+| `CONTENT_DATABASE_URL`        | PostgreSQL URI containing a runtime writer login, percent-encoded password and database. On Vercel, use the Supabase shared transaction pooler hostname and port 6543.                                                                                          |
+| `CONTENT_DATABASE_READER_URL` | Optional. Same format, with a runtime login that is a member of `historical_explorer_reader`. Visitor reads use it; without it they use the writer login. Apply `schema/011-visitor-reader-pois.sql` and `schema/012-visitor-reader-person-wikidata.sql` first. |
+| `CONTENT_DATABASE_CA`         | Supabase root CA PEM, with actual newlines or literal `\n` sequences. Required; TLS verifies both the certificate and hostname.                                                                                                                                 |
 
 The admin Node environment needs `CONTENT_API_TOKEN` and `CONTENT_API_BASE_URL` (the deployed HTTPS origin); it does not need database credentials. Never prefix secrets with `NEXT_PUBLIC_` or expose them to React. The byte-length check prevents short configuration, but entropy comes from secure random generation.
 
