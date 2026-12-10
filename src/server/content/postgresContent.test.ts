@@ -79,6 +79,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           "utf8",
         ),
       );
+      await pool.query(
+        await readFile(
+          new URL("./schema/010-slug-function-search-path.sql", import.meta.url),
+          "utf8",
+        ),
+      );
     });
     beforeEach(async () => {
       await pool.query(
