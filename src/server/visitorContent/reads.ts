@@ -1,6 +1,6 @@
 import type { RuntimeCache } from "@vercel/functions";
 import type { PublishedPerson } from "@mira/shared";
-import type { createPostgresContent } from "@/server/content/postgresContent";
+import type { createPostgresVisitorReads } from "./postgresReads";
 import { visitorLabels } from "@/server/content/visitorLabels";
 import { createPublishedRead } from "./read";
 
@@ -21,10 +21,7 @@ const personLabels = (person: PublishedPerson | null) =>
 // Missing identities and empty cities come from arbitrary URLs: they stay in instance memory only,
 // where the 10-minute recheck also lets newly published content appear.
 export const createOnlineVisitorReads = (
-  getRepository: () => Pick<
-    ReturnType<typeof createPostgresContent>,
-    "getCityPreviews" | "getStory" | "getPerson"
-  >,
+  getRepository: () => ReturnType<typeof createPostgresVisitorReads>,
   deployment: string | undefined,
   getShared?: () => Pick<RuntimeCache, "get" | "set">,
 ) => {

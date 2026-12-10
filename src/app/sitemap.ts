@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { poiPath } from "@/app/rome/linkedPoi";
+import { poiPath } from "@/utils/poiLink";
 import { siteUrl } from "@/app/site";
 import { visitorContent } from "@/server/visitorContent";
 
@@ -12,7 +12,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   return [
     { url: siteUrl },
     { url: `${siteUrl}/rome` },
-    ...map.pois.map((poi) => ({ url: `${siteUrl}${poiPath(poi)}` })),
+    ...map.pois.map((poi) => ({ url: `${siteUrl}${poiPath("rome", poi)}` })),
   ];
 };
 

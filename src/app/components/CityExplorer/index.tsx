@@ -1,15 +1,11 @@
 "use client";
 
-import {
-  DEFAULT_POI_CATEGORY_DEFINITIONS,
-  type PoiCategory,
-  type PoiCategoryDefinition,
-} from "@/types/PoiCategory";
-import { categoryFilter, type CategorySelection } from "@/types/PoiCategory/filter";
+import { DEFAULT_POI_CATEGORY_DEFINITIONS, type PoiCategoryDefinition } from "@/types/PoiCategory";
 import { Sidebar } from "./Sidebar";
 import { Search } from "./Search";
 import { useFilterSwipe } from "./useFilterSwipe";
 import { useSelectedPoi } from "./useSelectedPoi";
+import { useCategoryFilter } from "./useCategoryFilter";
 import { useEffect, useMemo, useState } from "react";
 import { PanelResizeHandle } from "@/app/components/ui/PanelResizeHandle";
 import { DrawerTab } from "@/app/components/ui/DrawerTab";
@@ -69,11 +65,6 @@ export const CityExplorer = ({
       })
       .catch(() => {});
   };
-  const [categorySelection, setSelectedCategories] = useState<CategorySelection>(null);
-  const filter = useMemo(
-    () => categoryFilter(categoryDefinitions, pois, categorySelection),
-    [categoryDefinitions, pois, categorySelection],
-  );
   const [sidebarOpen, setSidebarOpen] = useState<boolean | null>(null);
   const { detailsAsSheet, sidebarBesideMap } = useViewport();
   const viewportWidth = useViewportWidth();
@@ -91,14 +82,11 @@ export const CityExplorer = ({
     initialPersonSlug,
     aliases,
   );
+  const { filter, selectedPoi, searchExcluded, markers, selectCategories, markSearched } =
+    useCategoryFilter(categoryDefinitions, pois, selectedPoiId, selectPoi);
+  const visiblePois = filter.visible;
   const [previousSelectedPoiId, setPreviousSelectedPoiId] = useState(selectedPoiId);
   const [openRequestId, setOpenRequestId] = useState(0);
-  const [searchPoiId, setSearchPoiId] = useState<string | null>(null);
-  const visiblePois = filter.visible;
-  const selectedPoi = selectedPoiId
-    ? (searchPoiId === selectedPoiId ? pois : visiblePois).find((poi) => poi.id === selectedPoiId)
-    : undefined;
-  const searchExcluded = Boolean(selectedPoi && !visiblePois.includes(selectedPoi));
   // Selection changes the URL without a navigation, so the tab title follows it here.
   // Matches the page metadata and the root layout's "%s · Mira" template.
   const title = `${selectedPoi?.name ?? cityName} · Mira`;
@@ -108,36 +96,14 @@ export const CityExplorer = ({
   if (selectedPoiId !== previousSelectedPoiId) {
     setPreviousSelectedPoiId(selectedPoiId);
     setOpenRequestId((current) => current + 1);
-    if (searchPoiId !== selectedPoiId) setSearchPoiId(null);
-    if (selectedPoiId && !selectedPoi && pois.some((poi) => poi.id === selectedPoiId)) {
-      setSelectedCategories(null);
-    }
   }
-  const updateCategories = (next: PoiCategory[]) => {
-    setSelectedCategories(next);
-    if (
-      selectedPoi &&
-      searchPoiId !== selectedPoiId &&
-      categoryFilter(categoryDefinitions, pois, next).excludes(selectedPoi)
-    ) {
-      selectPoi(null);
-    }
-  };
-  const markers = useMemo(
-    () =>
-      (searchExcluded && selectedPoi ? [...visiblePois, selectedPoi] : visiblePois).map((poi) => ({
-        poi,
-        color: filter.markerColor(poi),
-      })),
-    [filter, visiblePois, searchExcluded, selectedPoi],
-  );
   const openPoi = (poiId: string) => {
     selectPoi(poiId);
     if (poiId === selectedPoiId) setOpenRequestId((current) => current + 1);
     setSidebarOpen((current) => (current === false ? false : null));
   };
   const searchPoi = (poi: Poi) => {
-    setSearchPoiId(poi.id);
+    markSearched(poi.id);
     openPoi(poi.id);
   };
   const detailsOpen = Boolean(selectedPoi || selectedPersonSlug);
@@ -172,9 +138,9 @@ export const CityExplorer = ({
           visiblePois={poisListed ? visiblePois : []}
           filter={filter}
           selectedPoiId={selectedPoiId}
-          onToggleCategory={(category) => updateCategories(filter.toggle(category))}
-          onSelectOnlyCategory={(category) => updateCategories(filter.selectOnly(category))}
-          onToggleAll={() => updateCategories(filter.toggleAll())}
+          onToggleCategory={(category) => selectCategories(filter.toggle(category))}
+          onSelectOnlyCategory={(category) => selectCategories(filter.selectOnly(category))}
+          onToggleAll={() => selectCategories(filter.toggleAll())}
           onOpenPoi={openPoi}
           onSearchPoi={detailsAsSheet ? undefined : searchPoi}
           onClose={() => setSidebarOpen(false)}

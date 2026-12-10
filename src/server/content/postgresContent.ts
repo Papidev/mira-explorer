@@ -24,10 +24,6 @@ import {
   poiTypesBaselineSchema,
   poiTypesWriteSchema,
   publishedCategorySchema,
-  publishedCityMapSchema,
-  publishedCityPreviewSchema,
-  publishedPersonSchema,
-  publishedPoiDetailSchema,
   publishedPoiSummarySchema,
   storyWriteSchema,
   typeCategoryRuleSchema,
@@ -241,8 +237,7 @@ export const createPostgresContent = (
   // Receives what a write changed for visitors, identical retries included.
   clear: (labels: string[]) => Promise<void> = async () => {},
 ) => ({
-  synchronizeCatalog: async (value: unknown) => {
-    const input = catalogWriteSchema.parse(value);
+  synchronizeCatalog: async (input: z.output<typeof catalogWriteSchema>) => {
     const requestDigest = digest(input);
     return transaction(pool, clear, async (client, changed) => {
       await lockCategories(client);
@@ -381,8 +376,7 @@ export const createPostgresContent = (
     return z.array(poiTypesBaselineSchema).parse(read("poi"));
   },
 
-  savePoiTypes: async (value: unknown) => {
-    const input = poiTypesWriteSchema.parse(value);
+  savePoiTypes: async (input: z.output<typeof poiTypesWriteSchema>) => {
     const requestDigest = digest(input);
     return transaction(pool, clear, async (client, changed) => {
       changePois(changed, input.poiId);
@@ -434,8 +428,7 @@ export const createPostgresContent = (
 
   getTypeCategoryRules: () => readTypeRules(pool),
 
-  saveTypeCategoryRule: async (value: unknown) => {
-    const input = typeCategoryRuleWriteSchema.parse(value);
+  saveTypeCategoryRule: async (input: z.output<typeof typeCategoryRuleWriteSchema>) => {
     return transaction(pool, clear, async (client, changed) => {
       await lockCategories(client);
       const baseline = await readTypeRules(client);
@@ -531,8 +524,7 @@ export const createPostgresContent = (
     return { definitions, stateDigest: digest(definitions) };
   },
 
-  createCategory: async (value: unknown) => {
-    const input = categoryCatalogCreateSchema.parse(value);
+  createCategory: async (input: z.output<typeof categoryCatalogCreateSchema>) => {
     const name = input.name.trim().replace(/\s+/g, " ");
     return transaction(pool, clear, async (client, changed) => {
       changePois(changed);
@@ -558,8 +550,7 @@ export const createPostgresContent = (
     });
   },
 
-  renameCategory: async (value: unknown) => {
-    const input = categoryCatalogRenameSchema.parse(value);
+  renameCategory: async (input: z.output<typeof categoryCatalogRenameSchema>) => {
     const name = input.name.trim().replace(/\s+/g, " ");
     return transaction(pool, clear, async (client, changed) => {
       changePois(changed);
@@ -590,8 +581,7 @@ export const createPostgresContent = (
     });
   },
 
-  moveCategory: async (value: unknown) => {
-    const input = categoryCatalogMoveSchema.parse(value);
+  moveCategory: async (input: z.output<typeof categoryCatalogMoveSchema>) => {
     return transaction(pool, clear, async (client, changed) => {
       await lockCategories(client);
       const baseline = await readTypeRules(client);
@@ -726,8 +716,7 @@ export const createPostgresContent = (
     });
   },
 
-  deleteCategory: async (value: unknown) => {
-    const input = categoryCatalogDeleteSchema.parse(value);
+  deleteCategory: async (input: z.output<typeof categoryCatalogDeleteSchema>) => {
     return transaction(pool, clear, async (client, changed) => {
       await lockCategories(client);
       const baseline = await readTypeRules(client);
@@ -868,8 +857,7 @@ export const createPostgresContent = (
     return { ...baseline, stateDigest: digest(baseline) };
   },
 
-  savePoiCategories: async (value: unknown) => {
-    const input = poiCategoriesWriteSchema.parse(value);
+  savePoiCategories: async (input: z.output<typeof poiCategoriesWriteSchema>) => {
     const requestDigest = digest(input);
     return transaction(pool, clear, async (client, changed) => {
       changePois(changed, input.poiId);
@@ -965,8 +953,7 @@ export const createPostgresContent = (
     });
   },
 
-  saveStory: async (value: unknown) => {
-    const input = storyWriteSchema.parse(value);
+  saveStory: async (input: z.output<typeof storyWriteSchema>) => {
     const requestDigest = digest(input);
     return transaction(pool, clear, async (client, changed) => {
       changePois(changed, input.detail.id);
@@ -1100,8 +1087,7 @@ export const createPostgresContent = (
     });
   },
 
-  savePerson: async (value: unknown) => {
-    const input = personUpdateSchema.parse(value);
+  savePerson: async (input: z.output<typeof personUpdateSchema>) => {
     const requestDigest = digest(input);
     return transaction(pool, clear, async (client, changed) => {
       changed.add(visitorLabels.person(input.person.id));
@@ -1240,81 +1226,5 @@ export const createPostgresContent = (
       [personId],
     );
     return result ? personBaselineSchema.parse(result) : undefined;
-  },
-
-  // Visitor reads take names from content.pois so catalog renames apply without republishing Stories.
-  getCity: async (city: string) => {
-    const {
-      rows: [result],
-    } = await pool.query(
-      `SELECT
-      COALESCE((SELECT jsonb_agg(p.response || jsonb_build_object('name', identity.name) ORDER BY p.id)
-        FROM content.visitor_pois p JOIN content.pois identity ON identity.id = p.id
-        WHERE p.city = $1), '[]'::jsonb) AS pois,
-      COALESCE((SELECT jsonb_agg(response ORDER BY id) FROM content.visitor_categories), '[]'::jsonb) AS categories`,
-      [publishedPoiSummarySchema.shape.city.parse(city)],
-    );
-    return publishedCityMapSchema.parse({
-      city,
-      pois: result.pois,
-      categoryDefinitions: result.categories,
-    });
-  },
-  getCityPreviews: async (city: string) => {
-    const read = await readUnchanged(
-      pool,
-      `SELECT 'poi' AS kind, p.id::text AS key, p.response || jsonb_build_object(
-        'slug', identity.slug,
-        'wikidataId', identity.wikidata_id,
-        'name', identity.name,
-        'introduction', s.response #>> '{story,introduction,text}',
-        'mainImage', (SELECT image FROM jsonb_array_elements(s.response->'gallery') image
-          WHERE image->>'id' = s.response->>'mainImageId')
-      ) AS value
-      FROM content.visitor_pois p JOIN content.visitor_stories s ON s.id = p.id
-      JOIN content.pois identity ON identity.id = p.id
-      WHERE p.city = $1
-      UNION ALL
-      SELECT 'state', '', jsonb_build_object(
-        'peopleCount', (SELECT count(DISTINCT person->>'personId')::integer
-          FROM content.visitor_stories s
-          CROSS JOIN LATERAL jsonb_array_elements(s.response #> '{story,relatedPeople}') person
-          WHERE s.city = $1),
-        'categoryDefinitions', COALESCE((SELECT jsonb_agg(response ORDER BY id)
-          FROM content.visitor_categories), '[]'::jsonb),
-        'removedPois', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'wikidataId', wikidata_id) ORDER BY id)
-          FROM content.pois WHERE city = $1 AND removed_at IS NOT NULL), '[]'::jsonb))`,
-      [publishedPoiSummarySchema.shape.city.parse(city)],
-    );
-    return publishedCityPreviewSchema.parse({
-      city,
-      pois: read("poi"),
-      ...(read("state")[0] as object),
-    });
-  },
-  getStory: async (poiId: string) => {
-    const {
-      rows: [result],
-    } = await pool.query(
-      `SELECT p.response || jsonb_build_object('name', identity.name) AS response
-       FROM content.visitor_stories p JOIN content.pois identity ON identity.id = p.id
-       WHERE p.id = $1`,
-      [z.uuid().parse(poiId)],
-    );
-    return result ? publishedPoiDetailSchema.parse(result.response) : undefined;
-  },
-  getPerson: async (personId: string, bySlug = false) => {
-    const {
-      rows: [result],
-    } = await pool.query(
-      `SELECT p.response || jsonb_strip_nulls(jsonb_build_object('slug', identity.slug, 'image', identity.image,
-         'linkedPois', (SELECT jsonb_agg(poi || jsonb_build_object('name', identity.name) ORDER BY ord)
-           FROM jsonb_array_elements(p.response->'linkedPois') WITH ORDINALITY l(poi, ord)
-           JOIN content.pois identity ON identity.id = (poi->>'id')::uuid))) AS response
-       FROM content.visitor_people p JOIN content.people identity ON identity.id = p.id
-       WHERE p.id = ${bySlug ? "(SELECT id FROM content.people WHERE slug = $1)" : "$1"}`,
-      [personId],
-    );
-    return result ? publishedPersonSchema.parse(result.response) : undefined;
   },
 });

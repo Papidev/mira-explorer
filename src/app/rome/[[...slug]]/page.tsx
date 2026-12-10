@@ -5,7 +5,7 @@ import type { Poi } from "@/types/Poi";
 import { RefreshPoiCategories } from "@/app/components/RefreshPoiCategories";
 import { siteOpenGraph, toMetaDescription } from "@/app/site";
 import { visitorContent } from "@/server/visitorContent";
-import { poiPath } from "../linkedPoi";
+import { poiPath } from "@/utils/poiLink";
 import { poiJsonLd, toJsonLdScript } from "../poiJsonLd";
 import { RomeMap } from "@/app/components/RomeMap";
 import { Spinner } from "@/app/components/ui/Spinner";
@@ -28,9 +28,7 @@ const first = (value: string | string[] | undefined) => [value ?? []].flat()[0];
 const findLinkedPoi = cache(async (link?: string) => {
   const map = await visitorContent.map("rome");
   if (map.status !== "found") return { available: false } as const;
-  const poi = link
-    ? (map.findLinkedPoi({ poi: link }) ?? map.findLinkedPoi({ poiId: link }))
-    : undefined;
+  const poi = map.findLinkedPoi(link);
   return { available: true, poi } as const;
 });
 
@@ -59,7 +57,7 @@ export const generateMetadata = async (props: Props): Promise<Metadata> => {
       openGraph: { ...siteOpenGraph, title: "Rome", description: cityDescription, url: "/rome" },
     };
   const description = poiDescription(poi);
-  const url = poiPath(poi);
+  const url = poiPath("rome", poi);
   return {
     title: poi.name,
     description,
@@ -80,7 +78,7 @@ const RomePage = async (props: Props) => {
   const { slug, legacy, rest, available, poi } = await readLink(props);
   // Legacy, renamed and ID links move to the place's canonical path; unknown places open the map.
   // While content is unavailable the link is kept, so it works again once content is back.
-  const path = poi ? poiPath(poi) : "/rome";
+  const path = poi ? poiPath("rome", poi) : "/rome";
   if (available && (legacy || path !== (slug ? `/rome/${encodeURIComponent(slug)}` : "/rome"))) {
     const search = new URLSearchParams(
       Object.entries(rest).flatMap(([key, value]) => [value ?? []].flat().map((v) => [key, v])),
