@@ -1,6 +1,6 @@
 import { siteUrl } from "@/app/site";
 import type { Poi } from "@/types/Poi";
-import { poiPath } from "./linkedPoi";
+import { poiPath } from "@/utils/poiLink";
 
 /** schema.org description of a POI, for search engines. */
 export const poiJsonLd = (poi: Poi, description: string) => ({
@@ -8,7 +8,7 @@ export const poiJsonLd = (poi: Poi, description: string) => ({
   "@type": "TouristAttraction",
   name: poi.name,
   description,
-  url: `${siteUrl}${poiPath(poi)}`,
+  url: `${siteUrl}${poiPath("rome", poi)}`,
   geo: { "@type": "GeoCoordinates", latitude: poi.coordinates.lat, longitude: poi.coordinates.lng },
   ...(poi.mainImageUrl ? { image: poi.mainImageUrl } : {}),
   ...(poi.address ? { address: poi.address } : {}),

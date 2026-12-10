@@ -1,4 +1,4 @@
-import { poiPath } from "@/app/rome/linkedPoi";
+import { poiPath } from "@/utils/poiLink";
 import { AppVersion } from "@/app/components/ui/AppVersion";
 import {
   ArrowLongRightIcon,
@@ -41,7 +41,7 @@ const readPicks = async () => {
   if (map.status !== "found") return [];
   return ["castel-sant-angelo", "piazza-navona", "chiostro-del-bramante", "forum-boarium"].flatMap(
     (slug) => {
-      const poi = map.findLinkedPoi({ poi: slug });
+      const poi = map.findLinkedPoi(slug);
       const mainImage = poi && map.mainImages[poi.id];
       return poi && mainImage ? [{ poi, mainImage }] : [];
     },
@@ -122,7 +122,7 @@ const Home = async () => {
               </h1>
             </div>
 
-            {cover && <HomeHeroStory cover={cover} href={poiPath(cover.poi)} />}
+            {cover && <HomeHeroStory cover={cover} href={poiPath("rome", cover.poi)} />}
 
             <div className="lg:col-start-1">
               <div className="text-ink-muted space-y-4 text-base/7 sm:text-lg/8">
@@ -292,7 +292,7 @@ const Home = async () => {
                   {discoveries.map(({ poi, mainImage }) => (
                     <article key={poi.id}>
                       <Link
-                        href={poiPath(poi)}
+                        href={poiPath("rome", poi)}
                         className="group focus-visible:outline-focus block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
                       >
                         <div className="bg-surface-muted relative aspect-4/3 overflow-hidden rounded-xl">

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { Poi } from "@/types/Poi";
-import { findPoiBySlug } from "@/utils/findPoiBySlug";
+import { findLinkedPoi, poiPath } from "@/utils/poiLink";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
@@ -17,8 +17,6 @@ const updateUrl = (url: URL, replace = false) => {
   else window.history.pushState(null, "", url);
   window.dispatchEvent(new Event("poi-selection-change"));
 };
-
-const slugOf = (poi: Poi) => poi.slug ?? poi.id;
 
 const decode = (segment: string) => {
   try {
@@ -47,7 +45,6 @@ export const useSelectedPoi = (
   aliases: Record<string, string> = {},
 ) => {
   const cityPath = `/${citySlug}`;
-  const placePath = (poi: Poi) => `${cityPath}/${encodeURIComponent(slugOf(poi))}`;
   const location = useSyncExternalStore(
     subscribe,
     () => window.location.pathname + window.location.search,
@@ -56,23 +53,22 @@ export const useSelectedPoi = (
       const search = initialPersonSlug
         ? `?${new URLSearchParams({ person: initialPersonSlug })}`
         : "";
-      return (poi ? placePath(poi) : cityPath) + search;
+      return (poi ? poiPath(citySlug, poi) : cityPath) + search;
     },
   );
   const url = new URL(location, "http://localhost");
   const slug = url.pathname.startsWith(`${cityPath}/`)
     ? decode(url.pathname.slice(cityPath.length + 1)) || null
     : null;
-  const selectedPoiId = slug === null ? null : (findPoiBySlug(pois, aliases, slug)?.id ?? null);
+  const selectedPoiId = slug === null ? null : (findLinkedPoi(pois, aliases, slug)?.id ?? null);
 
   useEffect(() => {
     const poi = pois.find(({ id }) => id === selectedPoiId);
     // Renamed places get their canonical path; a place that isn't on the map just opens the map.
     const url = new URL(window.location.href);
-    url.pathname = poi ? placePath(poi) : cityPath;
+    url.pathname = poi ? poiPath(citySlug, poi) : cityPath;
     updateUrl(url, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- placePath only depends on cityPath
-  }, [selectedPoiId, pois, cityPath]);
+  }, [selectedPoiId, pois, citySlug, cityPath]);
 
   return {
     selectedPoiId,
@@ -81,7 +77,7 @@ export const useSelectedPoi = (
       const url = new URL(window.location.href);
       url.searchParams.delete("person");
       const poi = pois.find(({ id }) => id === poiId);
-      url.pathname = poi ? placePath(poi) : cityPath;
+      url.pathname = poi ? poiPath(citySlug, poi) : cityPath;
       updateUrl(url);
     },
     selectPerson: (slug: string | null) => {

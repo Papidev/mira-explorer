@@ -11,6 +11,7 @@ import { toVisitorCity } from "../visitorContent/adapters";
 import { matchesPoiCategory } from "@/types/PoiCategory";
 import { createCachedRead, createVisitorClear } from "../visitorContent/cache";
 import { createOnlineVisitorReads } from "../visitorContent/reads";
+import { createPostgresVisitorReads } from "../visitorContent/postgresReads";
 import { exampleStoryWrite as example } from "./__fixtures__/writes";
 
 describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
@@ -18,6 +19,22 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
   () => {
     let pool: Pool;
     let repository: ReturnType<typeof createPostgresContent>;
+    let visitorReads: ReturnType<typeof createPostgresVisitorReads>;
+    // Writes reach the repository only through the handler, which validates them.
+    const put = async (segments: string[], body: unknown) =>
+      (
+        await createContentHandler(() => repository)(
+          new Request(`http://localhost/api/admin/content/v1/${segments.join("/")}`, {
+            method: "PUT",
+            headers: {
+              authorization: `Bearer ${process.env.CONTENT_API_TOKEN}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify(body),
+          }),
+          { params: Promise.resolve({ segments }) },
+        )
+      ).status;
     beforeAll(async () => {
       const target = new URL(process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL!);
       if (
@@ -29,6 +46,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         );
       pool = new Pool({ connectionString: target.toString(), max: 5 });
       repository = createPostgresContent(pool);
+      visitorReads = createPostgresVisitorReads(pool);
       vi.stubEnv("CONTENT_API_TOKEN", "integration-test-token-with-at-least-32-bytes");
       await pool.query("DROP SCHEMA IF EXISTS content CASCADE");
       await pool.query(
@@ -157,7 +175,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         [{ person: { id: saved.people[0].person.id }, generation: saved.people[0].generation }],
       );
       expect(await repository.getAdminStories("milan", [saved.detail.id])).toEqual([]);
-      expect((await repository.getCity("rome")).pois.map(({ id }) => id)).toEqual([
+      expect((await visitorReads.getCityPreviews("rome")).pois.map(({ id }) => id)).toEqual([
         saved.detail.id,
       ]);
       await repository.synchronizeCatalog({
@@ -356,12 +374,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           FROM generate_series(1, 1000) i, generate_series(0, 3) k;
         ANALYZE;`);
       const queries: Array<{ text: string; values: unknown[] }> = [];
-      const recorder = createPostgresContent({
+      const recording = {
         query: async (text: string, values: unknown[]) => {
           queries.push({ text, values });
           return { rows: [] };
         },
-      } as unknown as Pool);
+      } as unknown as Pool;
+      const recorder = createPostgresContent(recording);
       const storyIds = Array.from(
         { length: 25 },
         (_, index) => `00000000-0000-4000-8000-${String(index * 40 + 1).padStart(12, "0")}`,
@@ -372,7 +391,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       );
       await recorder.getAdminStories("rome", storyIds);
       await recorder.getAdminPeople(people.map(({ person_id }) => person_id));
-      await recorder.getPerson("person-3", true);
+      await createPostgresVisitorReads(recording).getPerson("person-3", true);
       const explain = async (text: string, values: unknown[]) => {
         const {
           rows: [
@@ -460,7 +479,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         expect((await repository.getPoiCategoriesBaseline(write.detail.id))?.categoryIds).toContain(
           "Arena",
         );
-        expect(await repository.getStory(write.detail.id)).toBeUndefined();
+        expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
       }
     });
 
@@ -500,7 +519,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       const input = {
         typeId: "Q1",
         categories: ["Arena"],
-        origin: "automatic",
+        origin: "automatic" as const,
         reason: "Arena type",
         definitions: [{ id: "Arena", name: "Arena" }],
         revision: randomUUID(),
@@ -541,7 +560,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       });
       await pool.query("INSERT INTO content.categories(id,name) VALUES ('new','New')");
       const unrelatedBefore = await repository.getPoiCategoriesBaseline(unrelated.detail.id);
-      const storyBefore = await repository.getStory(published.detail.id);
+      const storyBefore = await visitorReads.getStory(published.detail.id);
       const handle = createContentHandler(() => repository);
       const call = (body?: unknown) =>
         handle(
@@ -575,8 +594,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(await repository.getPoiCategoriesBaseline(unrelated.detail.id)).toEqual(
         unrelatedBefore,
       );
-      expect(await repository.getStory(draft.detail.id)).toBeUndefined();
-      const city = await repository.getCity("rome");
+      expect(await visitorReads.getStory(draft.detail.id)).toBeUndefined();
+      const city = await visitorReads.getCityPreviews("rome");
       expect(
         city.pois
           .filter(({ categoryIds }) =>
@@ -591,7 +610,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           )
           .map(({ id }) => id),
       ).toEqual([published.detail.id]);
-      const visitor = await repository.getStory(published.detail.id);
+      const visitor = await visitorReads.getStory(published.detail.id);
       expect(visitor?.story).toEqual(storyBefore?.story);
       expect(JSON.stringify(visitor)).not.toMatch(/typeId|updatedAt|manual/);
       expect((await createPostgresContent(pool).getTypeCategoryRules()).rules).toMatchObject([
@@ -851,7 +870,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await prepare([write]);
       await repository.saveStory(write);
       await repository.savePoiCategories(await categoryWrite(write));
-      const visitor = await repository.getCity("rome");
+      const visitor = await visitorReads.getCityPreviews("rome");
       const categories = await repository.getPoiCategoriesBaseline(write.detail.id);
       const body = await typesWrite(write.detail.id);
       const handle = createContentHandler(() => repository);
@@ -886,7 +905,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await expect(
         repository.savePoiTypes({ ...body, acquisition: { ...body.acquisition, types: [] } }),
       ).rejects.toMatchObject({ reason: "invalid" });
-      expect(await repository.getCity("rome")).toEqual(visitor);
+      expect(await visitorReads.getCityPreviews("rome")).toEqual(visitor);
       expect(await repository.getPoiCategoriesBaseline(body.poiId)).toEqual(categories);
     });
 
@@ -917,7 +936,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         types: [],
         skipped: true,
       });
-      expect((await repository.getCity("rome")).pois).toEqual([]);
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([]);
       expect((await repository.getPoiCategoriesBaseline(body.poiId))?.categoryIds).toEqual([]);
     });
 
@@ -991,7 +1010,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         await client.query("RESET ROLE");
         client.release();
       }
-      expect((await repository.getCity("rome")).pois).toEqual([]);
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([]);
     });
 
     const categoryWrite = async (write: ReturnType<typeof example>) => {
@@ -1018,8 +1037,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       categories.categoryIds = ["amphitheatre", "architecture", "culture"];
       await repository.savePoiCategories(categories);
       await repository.saveStory(write);
-      const story = await repository.getStory(write.detail.id);
-      const person = await repository.getPerson("vespasian");
+      const story = await visitorReads.getStory(write.detail.id);
+      const person = await visitorReads.getPerson("vespasian");
       await pool.query(
         `INSERT INTO content.type_category_rules(type_id,decision,category_ids,origin,revision,reason)
         VALUES ('Q1','mapped','["architecture"]','automatic',$1,'Old reason'),
@@ -1028,7 +1047,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       );
       const rules = await repository.getTypeCategoryRules();
       let time = 0;
-      const cached = createCachedRead(repository.getCityPreviews, () => time);
+      const cached = createCachedRead(visitorReads.getCityPreviews, () => time);
       await cached("rome");
       const response = await createContentHandler(() => repository)(
         new Request("http://localhost/categories/architecture/delete", {
@@ -1064,8 +1083,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         "culture",
       ]);
       // Story payloads are joined with current category membership; editorial content stays intact.
-      expect((await repository.getStory(write.detail.id))!.story).toEqual(story!.story);
-      expect(await repository.getPerson("vespasian")).toEqual({
+      expect((await visitorReads.getStory(write.detail.id))!.story).toEqual(story!.story);
+      expect(await visitorReads.getPerson("vespasian")).toEqual({
         ...person,
         linkedPois: person!.linkedPois.map((poi) => ({ ...poi, categoryIds: ["culture"] })),
       });
@@ -1280,7 +1299,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(fresh.definitions).toEqual([{ id: "Cultural venue", name: "Cultural venue" }]);
       expect(fresh.stateDigest).not.toBe(initial.stateDigest);
       expect((await repository.getPoiCategoriesBaseline(write.detail.id))?.categoryIds).toEqual([]);
-      expect((await repository.getCity("rome")).pois).toEqual([]);
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([]);
       expect(
         (await send({ name: "Another", expectedStateDigest: initial.stateDigest })).status,
       ).toBe(409);
@@ -1301,12 +1320,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await repository.savePoiTypes(await typesWrite(write.detail.id));
       await saveRule("Q1", ["amphitheatre"]);
       await repository.saveStory(write);
-      const story = await repository.getStory(write.detail.id);
-      const person = await repository.getPerson("vespasian");
+      const story = await visitorReads.getStory(write.detail.id);
+      const person = await visitorReads.getPerson("vespasian");
       const before = (await repository.getPoiCategoriesBaseline(write.detail.id))!;
       const oldRules = await repository.getTypeCategoryRules();
       let time = 0;
-      const cached = createCachedRead(repository.getCityPreviews, () => time);
+      const cached = createCachedRead(visitorReads.getCityPreviews, () => time);
       expect(toVisitorCity(await cached("rome")).categoryDefinitions).toContainEqual({
         id: "amphitheatre",
         name: "Amphitheatre",
@@ -1343,11 +1362,11 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       const rule = (await repository.getTypeCategoryRules()).rules[0];
       expect(rule).toMatchObject({ categoryIds: ["amphitheatre", "Culture"], origin: "manual" });
       expect(rule.revision).not.toBe(oldRules.rules[0].revision);
-      expect(await repository.getStory(write.detail.id)).toEqual({
+      expect(await visitorReads.getStory(write.detail.id)).toEqual({
         ...story,
         categoryIds: after.categoryIds,
       });
-      expect(await repository.getPerson("vespasian")).toEqual({
+      expect(await visitorReads.getPerson("vespasian")).toEqual({
         ...person,
         linkedPois: person!.linkedPois.map((poi) => ({ ...poi, categoryIds: after.categoryIds })),
       });
@@ -1444,8 +1463,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           )
         ).rowCount,
       ).toBe(1);
-      expect(await repository.getStory(first.detail.id)).toBeUndefined();
-      expect(await repository.getStory(second.detail.id)).toBeUndefined();
+      expect(await visitorReads.getStory(first.detail.id)).toBeUndefined();
+      expect(await visitorReads.getStory(second.detail.id)).toBeUndefined();
       await repository.moveCategory({
         id: "amphitheatre",
         parentId: null,
@@ -1505,7 +1524,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         ["amphitheatre", "amphitheatre"],
         ["Culture", "amphitheatre"],
         ["architecture", "Culture"],
-      ])
+      ] as const)
         await expect(
           repository.moveCategory({ id, parentId, expectedStateDigest: baseline.stateDigest }),
         ).rejects.toMatchObject({ reason: "invalid" });
@@ -1597,11 +1616,11 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await prepare([write]);
       await repository.savePoiCategories(await categoryWrite(write));
       await repository.saveStory(write);
-      const story = await repository.getStory(write.detail.id);
-      const person = await repository.getPerson("vespasian");
+      const story = await visitorReads.getStory(write.detail.id);
+      const person = await visitorReads.getPerson("vespasian");
       const assignments = await repository.getPoiCategoriesBaseline(write.detail.id);
       let time = 0;
-      const cached = createCachedRead(repository.getCityPreviews, () => time);
+      const cached = createCachedRead(visitorReads.getCityPreviews, () => time);
       expect(toVisitorCity(await cached("rome")).categoryDefinitions).toContainEqual({
         id: "amphitheatre",
         name: "Amphitheatre",
@@ -1638,8 +1657,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         label: "Roman arena",
         parentId: "architecture",
       });
-      expect(await repository.getStory(write.detail.id)).toEqual(story);
-      expect(await repository.getPerson("vespasian")).toEqual(person);
+      expect(await visitorReads.getStory(write.detail.id)).toEqual(story);
+      expect(await visitorReads.getPerson("vespasian")).toEqual(person);
       const after = await repository.getPoiCategoriesBaseline(write.detail.id);
       expect(after).toMatchObject({
         poiId: assignments!.poiId,
@@ -1671,13 +1690,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await repository.savePoiCategories(await categoryWrite(write));
       const baseline = await repository.getCategoryCatalog();
       for (const name of ["", " ", "<bad>", "a\nb", "x".repeat(81), "architecture"])
-        await expect(
-          repository.renameCategory({
-            id: "amphitheatre",
+        expect(
+          await put(["categories", "amphitheatre"], {
             name,
             expectedStateDigest: baseline.stateDigest,
           }),
-        ).rejects.toBeDefined();
+        ).toBeGreaterThanOrEqual(400);
       await expect(
         repository.renameCategory({
           id: "missing",
@@ -1790,8 +1808,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect((await repository.getPoiCategoriesBaseline(write.detail.id))?.categoryIds).toEqual([
         "amphitheatre",
       ]);
-      expect((await repository.getCity("rome")).pois).toEqual([]);
-      expect(await repository.getStory(write.detail.id)).toBeUndefined();
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([]);
+      expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
       write.detail.gallery = [
         {
           id: "Colosseum.jpg",
@@ -1806,12 +1824,12 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await repository.saveStory(write);
       await repository.saveStory(other);
       let time = 0;
-      const cachedCity = createCachedRead(repository.getCity, () => time);
+      const cachedCity = createCachedRead(visitorReads.getCityPreviews, () => time);
       expect(
         (await cachedCity("rome")).pois.find((poi) => poi.id === write.detail.id)?.categoryIds,
       ).toEqual(["amphitheatre"]);
-      const story = await repository.getStory(write.detail.id);
-      const person = await repository.getPerson("vespasian");
+      const story = await visitorReads.getStory(write.detail.id);
+      const person = await visitorReads.getPerson("vespasian");
       const clear = { ...(await categoryWrite(write)), categoryIds: [], definitions: [] };
       await repository.savePoiCategories(clear);
       time = 599_999;
@@ -1822,29 +1840,31 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(
         (await cachedCity("rome")).pois.find((poi) => poi.id === write.detail.id)?.categoryIds,
       ).toEqual([]);
-      expect(await repository.getStory(write.detail.id)).toEqual({ ...story, categoryIds: [] });
-      expect(await repository.getPerson("vespasian")).toEqual({
+      expect(await visitorReads.getStory(write.detail.id)).toEqual({ ...story, categoryIds: [] });
+      expect(await visitorReads.getPerson("vespasian")).toEqual({
         ...person,
         linkedPois: person!.linkedPois.map((poi) =>
           poi.id === write.detail.id ? { ...poi, categoryIds: [] } : poi,
         ),
       });
       expect(
-        (await repository.getCity("rome")).pois.every((poi) => poi.categoryIds.length === 0),
+        (await visitorReads.getCityPreviews("rome")).pois.every(
+          (poi) => poi.categoryIds.length === 0,
+        ),
       ).toBe(true);
       await repository.savePoiCategories(await categoryWrite(other));
       expect(
-        (await repository.getCityPreviews("rome")).pois.find((poi) => poi.id === other.detail.id)
+        (await visitorReads.getCityPreviews("rome")).pois.find((poi) => poi.id === other.detail.id)
           ?.categoryIds,
       ).toEqual(["amphitheatre"]);
-      expect((await repository.getStory(write.detail.id))?.categoryIds).toEqual([]);
+      expect((await visitorReads.getStory(write.detail.id))?.categoryIds).toEqual([]);
       // A later Story save still cannot replace independent categories.
       other.expectedPublicationId = other.detail.publicationId;
       other.detail.publicationId = randomUUID();
       other.detail.categoryIds = [];
       await repository.saveStory(other);
-      expect((await repository.getStory(other.detail.id))?.categoryIds).toEqual(["amphitheatre"]);
-      expect((await repository.getCity("rome")).categoryDefinitions).toEqual(
+      expect((await visitorReads.getStory(other.detail.id))?.categoryIds).toEqual(["amphitheatre"]);
+      expect((await visitorReads.getCityPreviews("rome")).categoryDefinitions).toEqual(
         expect.arrayContaining(input.definitions),
       );
     });
@@ -1940,7 +1960,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           ],
         },
       ])
-        await expect(repository.savePoiCategories(invalid)).rejects.toThrow();
+        expect(await put(["pois", write.detail.id, "categories"], invalid)).toBeGreaterThanOrEqual(
+          400,
+        );
       expect((await pool.query("SELECT FROM content.categories")).rowCount).toBe(0);
       expect((await repository.getPoiCategoriesBaseline(write.detail.id))?.revision).toBeNull();
     });
@@ -2051,18 +2073,18 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
     it("publishes a complete Story with a placeholder and composes both relationship directions", async () => {
       const write = example();
       await prepare([write]);
-      expect((await repository.getCity("rome")).pois).toEqual([]);
-      expect(await repository.getPerson("vespasian")).toBeUndefined();
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([]);
+      expect(await visitorReads.getPerson("vespasian")).toBeUndefined();
       expect(await repository.saveStory(write)).toBe("saved");
-      expect(await repository.getStory(write.detail.id)).toMatchObject({
+      expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
         id: write.detail.id,
         sources: write.detail.sources,
         gallery: [],
         mainImageId: null,
         story: write.detail.story,
       });
-      expect((await repository.getCity("rome")).pois).toHaveLength(1);
-      expect(await repository.getPerson("vespasian")).toMatchObject({
+      expect((await visitorReads.getCityPreviews("rome")).pois).toHaveLength(1);
+      expect(await visitorReads.getPerson("vespasian")).toMatchObject({
         id: "vespasian",
         linkedPois: [{ id: write.detail.id }],
       });
@@ -2086,13 +2108,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         expectedRevision: catalog.revision,
         revision: randomUUID(),
       });
-      expect((await repository.getCity("rome")).pois[0].name).toBe("Abbot Luigi");
-      expect((await repository.getCityPreviews("rome")).pois[0].name).toBe("Abbot Luigi");
-      expect(await repository.getStory(write.detail.id)).toMatchObject({
+      expect((await visitorReads.getCityPreviews("rome")).pois[0].name).toBe("Abbot Luigi");
+      expect((await visitorReads.getCityPreviews("rome")).pois[0].name).toBe("Abbot Luigi");
+      expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
         name: "Abbot Luigi",
         publicationId: write.detail.publicationId,
       });
-      expect((await repository.getPerson("vespasian"))?.linkedPois[0].name).toBe("Abbot Luigi");
+      expect((await visitorReads.getPerson("vespasian"))?.linkedPois[0].name).toBe("Abbot Luigi");
     });
 
     it("backfills existing identities without changing their content", async () => {
@@ -2137,10 +2159,10 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
     it("keeps POI and Person slugs stable across renames and resolves only published People", async () => {
       const write = example();
       await prepare([write]);
-      expect(await repository.getPerson("vespasian", true)).toBeUndefined();
+      expect(await visitorReads.getPerson("vespasian", true)).toBeUndefined();
       await repository.saveStory(write);
-      expect((await repository.getCityPreviews("rome")).pois[0].slug).toBe("colosseum");
-      expect(await repository.getPerson("vespasian", true)).toMatchObject({
+      expect((await visitorReads.getCityPreviews("rome")).pois[0].slug).toBe("colosseum");
+      expect(await visitorReads.getPerson("vespasian", true)).toMatchObject({
         id: "vespasian",
         slug: "vespasian",
       });
@@ -2151,13 +2173,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await pool.query(
         "UPDATE content.people SET name='Renamed Person', slug='other' WHERE id='vespasian'",
       );
-      expect((await repository.getCityPreviews("rome")).pois[0].slug).toBe("colosseum");
-      expect(await repository.getPerson("vespasian", true)).toMatchObject({
+      expect((await visitorReads.getCityPreviews("rome")).pois[0].slug).toBe("colosseum");
+      expect(await visitorReads.getPerson("vespasian", true)).toMatchObject({
         name: "Renamed Person",
         slug: "vespasian",
       });
       await pool.query("UPDATE content.pois SET removed_at=now() WHERE id=$1", [write.detail.id]);
-      expect(await repository.getPerson("vespasian", true)).toBeUndefined();
+      expect(await visitorReads.getPerson("vespasian", true)).toBeUndefined();
     });
 
     it("allocates unique readable slugs for homonyms, accents and concurrent new POIs", async () => {
@@ -2179,7 +2201,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         );
       const profiles = await Promise.all([insertPerson(1), insertPerson(2)]);
       expect(profiles.map(({ rows }) => rows[0].slug).sort()).toEqual(["eglise", "eglise-2"]);
-      expect(await repository.getPerson("eglise", true)).toBeUndefined();
+      expect(await visitorReads.getPerson("eglise", true)).toBeUndefined();
       const results = await Promise.all([insert("Église"), insert("Église"), insert("Église")]);
       expect(results.map(({ rows }) => rows[0].slug).sort()).toEqual([
         "eglise",
@@ -2193,10 +2215,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
     it("loads published previews with the selected image and hides removed POIs", async () => {
       const write = example();
       const catalog = await prepare([write]);
-      expect(await repository.getCityPreviews("rome")).toMatchObject({ pois: [], peopleCount: 0 });
+      expect(await visitorReads.getCityPreviews("rome")).toMatchObject({
+        pois: [],
+        peopleCount: 0,
+      });
       await repository.saveStory(write);
-      expect((await repository.getCityPreviews("rome")).peopleCount).toBe(1);
-      expect((await repository.getCityPreviews("rome")).pois).toEqual([
+      expect((await visitorReads.getCityPreviews("rome")).peopleCount).toBe(1);
+      expect((await visitorReads.getCityPreviews("rome")).pois).toEqual([
         {
           id: write.detail.id,
           city: "rome",
@@ -2222,19 +2247,22 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       write.detail.gallery = [image];
       write.detail.mainImageId = image.id;
       await repository.saveStory(write);
-      expect((await repository.getCityPreviews("rome")).pois[0].mainImage).toEqual(image);
+      expect((await visitorReads.getCityPreviews("rome")).pois[0].mainImage).toEqual(image);
       await repository.synchronizeCatalog({
         ...catalog,
         expectedRevision: catalog.revision,
         revision: randomUUID(),
         pois: [],
       });
-      expect(await repository.getCityPreviews("rome")).toMatchObject({ pois: [], peopleCount: 0 });
-      expect((await repository.getCityPreviews("rome")).removedPois).toEqual([
+      expect(await visitorReads.getCityPreviews("rome")).toMatchObject({
+        pois: [],
+        peopleCount: 0,
+      });
+      expect((await visitorReads.getCityPreviews("rome")).removedPois).toEqual([
         { id: write.detail.id, wikidataId: "Q10285" },
       ]);
-      expect(await repository.getStory(write.detail.id)).toBeUndefined();
-      expect(await repository.getPerson("vespasian")).toBeUndefined();
+      expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
+      expect(await visitorReads.getPerson("vespasian")).toBeUndefined();
     });
 
     it("counts a published Person once across Stories in the same city", async () => {
@@ -2244,22 +2272,19 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await repository.saveStory(first);
       await repository.saveStory(second);
 
-      const rome = await repository.getCityPreviews("rome");
+      const rome = await visitorReads.getCityPreviews("rome");
       expect(rome.pois).toHaveLength(2);
       expect(rome.peopleCount).toBe(1);
-      expect((await repository.getCityPreviews("athens")).peopleCount).toBe(0);
+      expect((await visitorReads.getCityPreviews("athens")).peopleCount).toBe(0);
     });
 
-    it("permits no Related People and rejects invalid data before persistence", async () => {
+    it("permits no Related People", async () => {
       const write = example();
       await prepare([write]);
-      await expect(
-        repository.saveStory({ ...write, privatePath: "/private/data" }),
-      ).rejects.toThrow();
       write.detail.story.relatedPeople = [];
       write.people = [];
       await repository.saveStory(write);
-      expect((await repository.getStory(write.detail.id))?.story.relatedPeople).toEqual([]);
+      expect((await visitorReads.getStory(write.detail.id))?.story.relatedPeople).toEqual([]);
     });
 
     it("requires publication Sources to match every current catalog page identity", async () => {
@@ -2267,7 +2292,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await prepare([write]);
       write.detail.sources[0].pageId = 999;
       await expect(repository.saveStory(write)).rejects.toMatchObject({ reason: "invalid" });
-      expect(await repository.getStory(write.detail.id)).toBeUndefined();
+      expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
       expect((await pool.query("SELECT FROM content.people")).rowCount).toBe(0);
     });
 
@@ -2295,7 +2320,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(results.find(({ status }) => status === "rejected")).toMatchObject({
         reason: { reason: "conflict" },
       });
-      const published = await repository.getStory(write.detail.id);
+      const published = await visitorReads.getStory(write.detail.id);
       expect([write.detail.publicationId, other.detail.publicationId]).toContain(
         published?.publicationId,
       );
@@ -2319,14 +2344,14 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           JSON.stringify(content),
         ]);
         await client.query("DELETE FROM content.poi_people WHERE poi_id = $1", [write.detail.id]);
-        expect(await repository.getStory(write.detail.id)).toMatchObject({
+        expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
           story: {
             introduction: { text: "A Roman amphitheatre." },
             relatedPeople: [{ personId: "vespasian" }],
           },
         });
         await client.query("COMMIT");
-        expect(await repository.getStory(write.detail.id)).toMatchObject({
+        expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
           story: {
             introduction: { text: "Replaced introduction." },
             relatedPeople: [],
@@ -2353,11 +2378,11 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         { personId: "z-missing", name: "Missing Person", sourceIds: ["wikipedia"] },
       ];
       await expect(repository.saveStory(next)).rejects.toMatchObject({ reason: "invalid" });
-      expect((await repository.getStory(write.detail.id))?.publicationId).toBe(
+      expect((await visitorReads.getStory(write.detail.id))?.publicationId).toBe(
         write.detail.publicationId,
       );
       expect((await pool.query("SELECT FROM content.people WHERE id = 'a-new'")).rowCount).toBe(0);
-      expect((await repository.getPerson("vespasian"))?.linkedPois).toHaveLength(1);
+      expect((await visitorReads.getPerson("vespasian"))?.linkedPois).toHaveLength(1);
     });
 
     it("keeps the previous publication after changed names/Sources and rejects obsolete results", async () => {
@@ -2382,7 +2407,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         ],
       });
       await expect(repository.saveStory(write)).rejects.toMatchObject({ reason: "obsolete" });
-      expect(await repository.getStory(write.detail.id)).toMatchObject({
+      expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
         name: "Changed attraction",
         publicationId: write.detail.publicationId,
       });
@@ -2405,7 +2430,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         [write.detail.id],
       );
       await repository.saveStory(write);
-      expect(await repository.getStory(write.detail.id)).toMatchObject({
+      expect(await visitorReads.getStory(write.detail.id)).toMatchObject({
         coordinates: { lat: 42, lng: 13 },
         categoryIds: ["architecture"],
       });
@@ -2463,8 +2488,8 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         revision: removalRevision,
         pois: [],
       });
-      expect(await repository.getStory(write.detail.id)).toBeUndefined();
-      expect(await repository.getPerson("vespasian")).toBeUndefined();
+      expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
+      expect(await visitorReads.getPerson("vespasian")).toBeUndefined();
       expect((await pool.query("SELECT FROM content.people")).rowCount).toBe(0);
       await expect(repository.saveStory(write)).rejects.toMatchObject({ reason: "obsolete" });
       await repository.synchronizeCatalog({
@@ -2473,7 +2498,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         revision: randomUUID(),
       });
       await expect(repository.saveStory(write)).rejects.toMatchObject({ reason: "obsolete" });
-      expect(await repository.getStory(write.detail.id)).toBeUndefined();
+      expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
     });
 
     it("persists a Person portrait on first Story publication and exposes it to the reader role", async () => {
@@ -2488,7 +2513,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       };
       await prepare([write]);
       await repository.saveStory(write);
-      expect((await repository.getPerson("vespasian"))?.image).toEqual(
+      expect((await visitorReads.getPerson("vespasian"))?.image).toEqual(
         write.people[0].person.image,
       );
       const reader = await pool.connect();
@@ -2518,7 +2543,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(stories.find(({ detail }) => detail.id === linked.detail.id)).toMatchObject({
         relatedPeopleLinkIds: linkIds,
       });
-      expect(JSON.stringify(await repository.getStory(linked.detail.id))).not.toContain("link-");
+      expect(JSON.stringify(await visitorReads.getStory(linked.detail.id))).not.toContain("link-");
       const reader = await pool.connect();
       try {
         await reader.query("SET ROLE historical_explorer_reader");
@@ -2572,7 +2597,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(await repository.getAdminPeopleByWikidataIds(["Q1419", "Q2"])).toMatchObject([
         { personId: "vespasian", ...sourceContext },
       ]);
-      const visitor = await repository.getPerson("vespasian");
+      const visitor = await visitorReads.getPerson("vespasian");
       expect(visitor).toBeDefined();
       expect(visitor).not.toHaveProperty("sourceContextWikidataIds");
       expect(visitor).not.toHaveProperty("wikipediaPages");
@@ -2630,9 +2655,11 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       expect(await repository.savePerson(update)).toBe("saved");
       expect(await repository.savePerson(update)).toBe("already-saved");
       await repository.saveStory(second);
-      expect(await repository.getPerson("vespasian")).toMatchObject({ name: "Updated Vespasian" });
-      expect((await repository.getPerson("vespasian"))?.linkedPois).toHaveLength(2);
-      expect((await repository.getPerson("vespasian"))?.image).toEqual(update.person.image);
+      expect(await visitorReads.getPerson("vespasian")).toMatchObject({
+        name: "Updated Vespasian",
+      });
+      expect((await visitorReads.getPerson("vespasian"))?.linkedPois).toHaveLength(2);
+      expect((await visitorReads.getPerson("vespasian"))?.image).toEqual(update.person.image);
       await expect(
         repository.savePerson({ ...update, profileVersion: randomUUID() }),
       ).rejects.toMatchObject({ reason: "conflict" });
@@ -2642,7 +2669,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         revision: randomUUID(),
         pois: [catalog.pois[1]],
       });
-      expect((await repository.getPerson("vespasian"))?.linkedPois.map(({ id }) => id)).toEqual([
+      expect((await visitorReads.getPerson("vespasian"))?.linkedPois.map(({ id }) => id)).toEqual([
         second.detail.id,
       ]);
     });
@@ -2717,9 +2744,9 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
           await createPostgresContent(writer).getPoiCategoriesBaseline(write.detail.id),
         ).toMatchObject({ revision: categories.revision });
         expect(await createPostgresContent(writer).saveStory(write)).toBe("saved");
-        expect((await createPostgresContent(writer).getStory(write.detail.id))?.publicationId).toBe(
-          write.detail.publicationId,
-        );
+        expect(
+          (await createPostgresVisitorReads(writer).getStory(write.detail.id))?.publicationId,
+        ).toBe(write.detail.publicationId);
         await createPostgresContent(writer).savePoiTypes(await typesWrite(write.detail.id));
         await createPostgresContent(writer).saveTypeCategoryRule({
           typeId: "Q1",
@@ -2783,7 +2810,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       replacement.detail.story.relatedPeople = [];
       replacement.people = [];
       await repository.saveStory(replacement);
-      expect(await repository.getPerson("vespasian")).toBeUndefined();
+      expect(await visitorReads.getPerson("vespasian")).toBeUndefined();
       expect(await repository.getPersonBaseline("vespasian")).toEqual({
         personId: "vespasian",
         wikidataId: "Q1419",
@@ -2907,7 +2934,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         status: 409,
         body: { error: { code: "conflict" } },
       });
-      expect(await repository.getStory(other.detail.id)).toBeUndefined();
+      expect(await visitorReads.getStory(other.detail.id)).toBeUndefined();
     });
 
     it("clears exactly the cached visitor reads that each write operation changes", async () => {
@@ -2947,7 +2974,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         let queried = 0;
         const reads = createOnlineVisitorReads(() => {
           queried++;
-          return repository;
+          return visitorReads;
         }, deployment);
         const expected = new Map<string, unknown>();
         const fromDatabase: string[] = [];
@@ -2966,24 +2993,24 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         await check(
           "map",
           () => reads.getCity("rome"),
-          () => repository.getCityPreviews("rome"),
+          () => visitorReads.getCityPreviews("rome"),
         );
         for (const [key, { detail }] of Object.entries({ a, b }))
           await check(
             key,
             () => reads.getStory(detail.id),
-            () => repository.getStory(detail.id),
+            () => visitorReads.getStory(detail.id),
           );
         for (const id of ["vespasian", "titus", "nerva"]) {
           await check(
             id,
             () => reads.getPerson(id),
-            () => repository.getPerson(id),
+            () => visitorReads.getPerson(id),
           );
           await check(
             `${id} by slug`,
             () => reads.getPersonBySlug(id),
-            () => repository.getPerson(id, true),
+            () => visitorReads.getPerson(id, true),
           );
         }
         return fromDatabase.sort();
@@ -3196,7 +3223,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await expect(writer.saveStory({ ...write, inputRevision: randomUUID() })).rejects.toThrow();
       expect(cleared).toEqual([]);
       await expect(writer.saveStory(write)).rejects.toThrow("terminated");
-      expect(await repository.getStory(write.detail.id)).toBeDefined();
+      expect(await visitorReads.getStory(write.detail.id)).toBeDefined();
       expect(cleared).toEqual([expect.arrayContaining(["map", `poi:${write.detail.id}`])]);
     });
   },

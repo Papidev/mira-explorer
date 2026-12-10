@@ -21,7 +21,7 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
       </>
     );
   const { pois, categoryDefinitions, aliases, publishedCounts } = map;
-  const initialSelectedPoi = map.findLinkedPoi({ poi: initialPoiSlug });
+  const initialSelectedPoi = map.findLinkedPoi(initialPoiSlug);
   const coordinates: [number, number] = initialSelectedPoi
     ? [initialSelectedPoi.coordinates.lng, initialSelectedPoi.coordinates.lat]
     : [12.4823, 41.8933]; // Piazza del Campidoglio: default arrival in Rome's historic centre.

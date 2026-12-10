@@ -148,13 +148,12 @@ describe("Visitor Content map", () => {
   });
 
   it.each([
-    [{ poi: "colosseum" }, online.pois[0].id],
-    [{ poi: "colosseum-local" }, online.pois[0].id],
-    [{ poiId: "colosseum-local" }, online.pois[0].id],
-    [{ poiId: online.pois[0].id }, online.pois[0].id],
-    [{ poi: "castle" }, "castle"],
-    [{ poi: "missing" }, undefined],
-    [{}, undefined],
+    ["colosseum", online.pois[0].id],
+    ["colosseum-local", online.pois[0].id],
+    [online.pois[0].id, online.pois[0].id],
+    ["castle", "castle"],
+    ["missing", undefined],
+    [undefined, undefined],
   ])("finds the POI a link points to: %o", async (link, id) => {
     expect((await mapOf(online)).findLinkedPoi(link)?.id).toBe(id);
   });
@@ -165,7 +164,7 @@ describe("Visitor Content map", () => {
       getPois: () => [{ ...castle, id: "colosseum", wikidataId: undefined }],
     });
     expect(map.pois).toHaveLength(2);
-    expect(map.findLinkedPoi({ poi: "colosseum" })?.id).toBe(online.pois[0].id);
+    expect(map.findLinkedPoi("colosseum")?.id).toBe(online.pois[0].id);
   });
 });
 

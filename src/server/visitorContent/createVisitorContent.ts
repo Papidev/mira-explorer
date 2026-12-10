@@ -4,11 +4,8 @@ import type { createPublicCatalog } from "@/server/publicCatalog";
 import type { PublicStoryContent } from "@/server/storyWorkflow/storyContent";
 import type { Poi } from "@/types/Poi";
 import { compareBirthDates } from "@/utils/compareBirthDates";
-import { findPoiBySlug } from "@/utils/findPoiBySlug";
+import { findLinkedPoi } from "@/utils/poiLink";
 import { toVisitorCity, toVisitorPerson, toVisitorStory } from "./adapters";
-
-/** A link names a place by slug (`/rome/<slug>`); `poiId` and local IDs replaced online still resolve. */
-export type PoiLink = { poi?: string; poiId?: string };
 
 type OnlineReads = {
   getCity: (city: string) => Promise<PublishedCityPreview>;
@@ -32,15 +29,6 @@ const matchesPoiIdentity = (
   local: Pick<Poi, "id" | "wikidataId">,
   online: { id: string; wikidataId?: string | null },
 ) => local.id === online.id || Boolean(local.wikidataId && local.wikidataId === online.wikidataId);
-
-const findLinkedPoi = (
-  pois: Poi[],
-  aliases: Record<string, string>,
-  { poi: slug, poiId }: PoiLink,
-) => {
-  if (slug) return findPoiBySlug(pois, aliases, slug);
-  return poiId ? pois.find((poi) => poi.id === (aliases[poiId] ?? poiId)) : undefined;
-};
 
 /**
  * What visitors can reach in a city: online publications merged with the local public catalog.
@@ -189,7 +177,8 @@ export const createVisitorContent = ({
         ),
         // Totals count online publications only, not local-only POIs.
         publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
-        findLinkedPoi: (link: PoiLink) => findLinkedPoi(pois, aliases, link),
+        /** The POI a link names by slug or ID; see `findLinkedPoi`. */
+        findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(pois, aliases, link),
       };
     },
 

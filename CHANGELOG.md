@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.31.1
+
+### Patch Changes
+
+- Restructure the content API, POI links and the Category Filter's handling of the open place, with no visible change for visitors.
+
 ## 0.31.0
 
 ### Minor Changes
