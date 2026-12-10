@@ -8,8 +8,6 @@ City landmark icons follow the approved Rome architectural line style. See [City
 
 The shared `MiraLogo` component supplies the bird and Fraunces wordmark in the home and map headers and the home footer. Set `tone="light"` for a light surface (black bird, yellow wing) or `tone="dark"` for a dark surface (yellow bird, black wing); choose the tone from the actual surface rather than the operating system preference. The SVG browser icon adapts its palette to the browser color scheme.
 
-Frozen logo alternatives A and the original C are preserved in `artifacts/logo-studies/`. The complete comparison prototype and the palette decision are archived on [`feat/mira-logo-prototype-archive`](https://github.com/Papidev/mira-explorer/tree/feat/mira-logo-prototype-archive) at `eb34c6f`; prototype controls are excluded from the application.
-
 Typography uses two bundled families: Inter (`font-sans`) for body text and controls, and Fraunces (`font-serif`) for the wordmark and display titles. Both are configured once in the root layout with `next/font/google`, which self-hosts only the Latin subset. Public screens share these roles using standard Tailwind utilities:
 
 | Role                          | Utilities                                            |
@@ -144,13 +142,7 @@ Visitor links use `/rome/colosseum`, `/rome?person=vespasian`, or `/rome/colosse
 
 Online POI slugs are unique per city; Person slugs are global. Slugs are assigned once from the English Wikipedia title (Italian/title-name fallback) for POIs and the saved profile name for People. Accents and punctuation are normalized; homonyms receive numeric suffixes. Renames, regeneration and catalog removal do not release or change assigned slugs. Local-only catalog IDs already provide stable readable slugs.
 
-Before deploying URL support, apply [`006-public-slugs.sql`](src/server/content/schema/006-public-slugs.sql) with the schema owner. It adds slug columns, uniqueness constraints, assignment triggers and an ordered backfill for existing identities; it does not regenerate or remove editorial content. It is not run by the application. Apply it once through the schema migration process, then deploy Explorer. Rolling back the application leaves these additive columns in place. The migration was applied online and independently verified on 2026-11-01; existing editorial content was preserved.
-
-Before deploying Person portrait support, apply [`007-person-images.sql`](src/server/content/schema/007-person-images.sql) with the schema owner. It adds an optional image metadata column and reader access, without regenerating or rewriting existing profiles. Deploy Explorer before the Admin starts publishing portraits. The migration was applied online and independently verified on 2026-11-01; existing editorial content was preserved. Existing clients that omit an image preserve the saved portrait on a shared-Person update.
-
-Before deploying Person source contexts, apply [`008-person-source-contexts.sql`](src/server/content/schema/008-person-source-contexts.sql) with the schema owner. It adds two optional writer-only columns for Admin-only Person source contexts and Wikipedia pages, with no backfill and no reader access. Deploy Explorer before the Admin sends them or reads People by Wikidata ID ([Admin People reads](docs/admin-content-api.md)). The migration was applied online on 2026-11-29 and verified: all 2,357 existing People kept their content, with both columns empty, and only the writer role can read them.
-
-Apply [`010-slug-function-search-path.sql`](src/server/content/schema/010-slug-function-search-path.sql) with the schema owner at any time. It fixes the slug trigger function's `search_path`; the function already names the `content` schema for every table, so slug assignment does not change and no content is rewritten.
+Schema changes live in [`src/server/content/schema/`](src/server/content/schema/). The application never runs them: the schema owner applies each file once, before deploying the code that needs it.
 
 Person requests from the map include the parent `city` and `poiId` in `/api/people/<personId>` query parameters. The server verifies the Story's Person reference, then uses the same online or local source as that Story. Online Person failures never select a local biography. Shared Person links resolve through `/api/people/by-slug/<slug>`, with `city` and optional `poiId`. A parent constrains the Person to that Story; direct links constrain online People to published linked POIs in the requested city. Local-only People need a still-visible local Story. Online read failures return an error and never select a local biography. The existing ID-based Person API remains available.
 
@@ -160,7 +152,7 @@ The map, each Story and each Person stay in Vercel Runtime Cache until a content
 
 Browser API responses use `Cache-Control: no-store`. Database failures never select a local replacement: the map reports unavailable if it cannot establish online publication/removal state, and detail APIs return 503. Missing resources return 404. To limit database egress, large reads ask PostgreSQL for digests of their content and download only the parts missing from instance memory and Vercel Runtime Cache; Admin reads always check the database, and map reads do when the cache has no entry. Map and detail requests can straddle publication updates; the detail remains authoritative.
 
-Deploy through Vercel's GitHub integration with production branch `main`. Branch pushes create previews; `main` updates deploy production. Once this integration is deployed, future complete online saves become visible within about 10 minutes without rebuilding the site. Local-only content still requires a build/deployment. `catalog:build` retains Wikidata identity for merging. URL support requires the additive slug migration described above. No production migration, data deletion or cleanup is run by the app. A deployment rollback restores the earlier visitor read behavior without changing online content.
+Deploy through Vercel's GitHub integration with production branch `main`. Branch pushes create previews; `main` updates deploy production. Online saves become visible within about 10 minutes without rebuilding; local-only content needs a new deployment. The app never runs migrations, deletions or cleanups. A deployment rollback restores the earlier visitor read behavior without changing online content.
 
 ## Data layout
 
@@ -203,10 +195,6 @@ Section headings include small decorative icons in their accent color: a scroll
 for History, a classical building for Architecture, and a palette for Art. Icons
 align with the title text baseline.
 
-Typography variants and the choice of A are preserved locally on
-`feat/story-typography-prototype-reference` (`7bf851d`). Its development-only
-comparison opens at `/rome/castle-of-the-holy-angel?variant=A` (or `B`).
-
 Existing Stories without `textFormat` retain plain-text rendering and their
 optional `emphasis` arrays; no saved content is migrated automatically. When
 editing a Story to use Markdown, set `textFormat: "markdown"` at the top level
@@ -238,11 +226,9 @@ Stories and Person details offer a quiet **Read on Wikipedia** link at the end o
 
 Story saves retain `wikipediaSources` (article title and URL) in versioned Story Content, independently of local Source text. Person links use the Source metadata already in their versioned records. Visitor reads derive these links from the online publication’s Source metadata, so production does not need local Sources. Older local Stories retain their existing optional metadata for editorial tooling.
 
-Published POI Stories open a centered, light-background image gallery with the map visible behind it when the main image is clicked. Browse with bottom thumbnails, Previous/Next controls, left/right keys, or horizontal swipes; Escape or Close returns to the drawer. All gallery images use Next Image. Gallery views use the saved thumbnail URLs with responsive Next Image sizes; the gallery does not construct alternative source URLs. Loading, available, and unavailable states are explicit. A failed photo offers **Retry**, which repeats the same optimized request only when clicked; there are no automatic direct-source fallbacks or session error caches. **Open original** explicitly opens the full-resolution original in a new tab. Each image retains its attribution and license link. This gallery replaces the former **More images** drawer section. Local-only Stories retain their existing single-image display. The design prototype is preserved on `feat/poi-gallery-design-reference`.
+Published POI Stories open a centered, light-background image gallery with the map visible behind it when the main image is clicked. Browse with bottom thumbnails, Previous/Next controls, left/right keys, or horizontal swipes; Escape or Close returns to the drawer. All gallery images use Next Image. Gallery views use the saved thumbnail URLs with responsive Next Image sizes; the gallery does not construct alternative source URLs. Loading, available, and unavailable states are explicit. A failed photo offers **Retry**, which repeats the same optimized request only when clicked; there are no automatic direct-source fallbacks or session error caches. **Open original** explicitly opens the full-resolution original in a new tab. Each image retains its attribution and license link. Local-only Stories retain their existing single-image display.
 
 Public homepage, POI preview, Story, and Person images use `next/image` with responsive sizes and reserved layout space. Next.js resizes and caches images and serves WebP to supported browsers. The image optimizer accepts HTTPS Wikimedia Commons images from `thumb.wikimedia.org` and `upload.wikimedia.org`; query strings are allowed for Wikimedia's thumbnail metadata. Preview and Story image-error fallbacks remain available.
-
-Local transfer samples on October 10, 2026: Piazza Navona's 1,492,910-byte source becomes 37,620 bytes at 384 px in WebP; the Cloisters of Bramante's 177,020-byte source becomes 17,202 bytes. These are image-response measurements, not full-page performance benchmarks.
 
 ## Tailwind Plus / Catalyst
 
@@ -256,29 +242,4 @@ Track bugs, improvements, and future ideas in GitHub Issues and the shared [Mira
 
 ## Admin content API
 
-The server exposes Bearer-authenticated v1 catalog, Story and Person writes, admin baseline reads, and private catalog/saved-content reads, independently of the existing visitor catalog. See [configuration, contract and verification](docs/admin-content-api.md). Runtime database credentials stay on the server. Deployment and live writes require the remaining Vercel connection verification documented there.
-
-POI categories have independent baseline and save endpoints, including for unpublished POIs. Apply the additive category-write schema before deploying this server version; see the [category API contract and deployment order](docs/admin-content-api.md#poi-category-persistence-v1-additive-extension) and [private-client handoff](docs/poi-categories-client-handoff.md).
-
-Accepted Wikidata type acquisitions have authenticated single-POI and city reload
-endpoints. They persist empty and skipped results independently of categories and
-visitor publication. Apply the additive acquisition schema separately before API
-and Admin deployment; see the [acquisition API extension](docs/admin-content-api.md#poi-wikidata-acquisitions-v1-additive-extension).
-
-Automatic editorial rule writes on the authenticated content API accept an automatic
-origin, classification reason and optional new top-level definitions. The rule writer
-checks the captured rules/category/catalog/acquisition digest and preserves manual and
-already mapped or ignored decisions. Definitions, rules and derived assignments for
-all affected active acquired POIs commit together. This API extension supports Mira
-Admin #41; deploy it before the corresponding Admin client. It needs the existing
-`004-type-category-rules.sql` prerequisite and no further migration. No production
-import or activation is performed by this change.
-
-Category deletion (Admin #36) removes a category and its children, their rule and POI
-assignments, while preserving Stories and People. Apply the additive
-[`005-deleted-category-names.sql`](src/server/content/schema/005-deleted-category-names.sql)
-with separate schema-owner approval before deploying this API version, then update
-Admin. This prerequisite also applies to rule reads and writes, which include deleted
-names in their snapshot to prevent automatic recreation. See the
-[deletion contract](docs/admin-content-api.md#shared-category-deletion-admin-36).
-No production deletion or migration is performed by this implementation.
+The server exposes Bearer-authenticated v1 catalog, category, Wikidata acquisition, type rule, Story and Person writes, plus private reads for the Admin. Runtime database credentials stay on the server. See [configuration, contract and verification](docs/admin-content-api.md) and the [private-client handoff](docs/poi-categories-client-handoff.md).
