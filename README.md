@@ -35,6 +35,18 @@ Open [http://localhost:3000](http://localhost:3000). Installation activates Husk
 | `pnpm start`         | Run the production server.                        |
 | `pnpm lint`          | ESLint.                                           |
 
+### Local database
+
+`pnpm dev` can read visitor content from a local PostgreSQL instead of the online database. Set `CONTENT_DATABASE_URL`, `CONTENT_DATABASE_CA`, and `CONTENT_API_TOKEN` in the gitignored `.env.development.local`, which overrides `.env.local` during development. Without that file, the dev server uses whatever `.env.local` points to.
+
+The current setup is a Docker container named `mira-dev-database` (`postgres:18-alpine`, TLS, `localhost:54329`, database `mira`). Its data lives in the Docker volume of the same name and its certificate in `~/.mira-dev-database/`. If pages hang on load, check that it is running:
+
+```bash
+docker start mira-dev-database
+```
+
+New worktrees receive only `.env.local` automatically: copy `.env.development.local` too.
+
 ## Publication and deployment
 
 CI skips dependency installation and application checks when every changed file
