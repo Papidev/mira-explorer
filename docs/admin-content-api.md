@@ -30,7 +30,7 @@ Portable synthetic valid/invalid request fixtures are in `src/server/content/__f
 
 ## Server configuration
 
-Configure only server-side environment variables, locally in `.env.local` and later in Vercel when deployment is authorized:
+Configure only server-side environment variables, in Vercel for production and, for development, in `.env.development.local` against the local database copy (see [Visitor content deployment](../README.md#visitor-content-deployment)):
 
 | Variable                      | Value                                                                                                                                                                                                                                                           |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
