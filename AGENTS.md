@@ -35,6 +35,7 @@ Domain-Driven Design is the baseline for all development, not only domain explor
 ## Worktree Lifecycle
 
 - When creating a worktree, copy environment files, uncommitted versioned content under `data/`, `.tailwind-plus/`, Catalyst references, and other local libraries/assets. Keep `data/public/` local to each checkout. See [Data layout](README.md#data-layout). Verify the local resources before starting work.
+- Development never uses the production database: `next dev` always reads the local PostgreSQL copy in Docker, through the ignored `.env.development.local`, which overrides `.env.local`. Copy that file from the main checkout into every worktree. Mira Admin's `bin/dev-database` starts the copy, refreshes it from production and prints the file's lines for a new Mac.
 - After the task is complete and its PR is confirmed merged, stop processes started from that worktree, including child processes. Leave processes from other checkouts running. Keep the worktree in place for automatic cleanup.
 - Worktree cleanup does not require separate backups of local resources or generated data. Do not create `.worktree-backups/` or other backup directories inside the repository.
 
