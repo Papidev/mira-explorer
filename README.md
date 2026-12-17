@@ -136,7 +136,7 @@ The map, each Story and each Person stay in Vercel Runtime Cache until a content
 
 Browser API responses use `Cache-Control: no-store`. Database failures never select a local replacement: the map reports unavailable if it cannot establish online publication/removal state, and detail APIs return 503. Missing resources return 404. To limit database egress, large reads ask PostgreSQL for digests of their content and download only the parts missing from instance memory and Vercel Runtime Cache; Admin reads always check the database, and map reads do when the cache has no entry. Map and detail requests can straddle publication updates; the detail remains authoritative.
 
-Deploy through Vercel's GitHub integration with production branch `main`. Branch pushes create previews; `main` updates deploy production. Online saves become visible within about 10 minutes without rebuilding; local-only content needs a new deployment. The app never runs migrations, deletions or cleanups. A deployment rollback restores the earlier visitor read behavior without changing online content.
+Deploy through Vercel's GitHub integration with production branch `main`. Branch pushes create previews; `main` updates deploy production. Previews read published content through the read-only visitor login: Vercel gives them only `CONTENT_DATABASE_READER_URL` and `CONTENT_DATABASE_CA`, never the writer login or `CONTENT_API_TOKEN`, so their content API answers 503. Online saves become visible within about 10 minutes without rebuilding; local-only content needs a new deployment. The app never runs migrations, deletions or cleanups. A deployment rollback restores the earlier visitor read behavior without changing online content.
 
 ## Data layout
 
