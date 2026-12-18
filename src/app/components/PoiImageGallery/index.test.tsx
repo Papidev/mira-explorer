@@ -8,7 +8,7 @@ import { PoiImageGallery } from ".";
 
 const images = ["First", "Second", "Third"].map((id) => ({
   id,
-  thumbnailUrl: `https://upload.wikimedia.org/wikipedia/commons/thumb/${id}/960px-${id}.jpg`,
+  thumbnailUrl: `https://thumb.wikimedia.org/wikipedia/commons/thumb/${id}/960px-${id}.jpg`,
   originalImageUrl: `https://upload.wikimedia.org/wikipedia/commons/${id}.jpg`,
   commonsPageUrl: `https://commons.wikimedia.org/wiki/File:${id}.jpg`,
   attribution: `${id} photographer`,
@@ -44,15 +44,13 @@ describe("POI image gallery", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it("requests an optimized thumbnail instead of the full original and keeps the original opt-in", async () => {
+  it("requests the thumbnail instead of the full original and keeps the original opt-in", async () => {
     const user = userEvent.setup();
     render(<PoiImageGallery images={images} mainImageId="First" name="Colosseum" />);
     await user.click(screen.getByRole("button", { name: "Open image gallery for Colosseum" }));
     const image = screen.getByRole("img", { name: "Colosseum — photo 1" });
-    expect(image).toHaveAttribute("src", expect.stringContaining("/_next/image?"));
-    expect(new URL(image.getAttribute("src")!, "http://localhost").searchParams.get("url")).toBe(
-      images[0].thumbnailUrl,
-    );
+    // Tests run without next.config, so the exact URL comes from Next's default loader.
+    expect(image).toHaveAttribute("src", expect.stringContaining("960px-First.jpg"));
     expect(screen.getByRole("link", { name: "Open original ↗" })).toHaveAttribute(
       "href",
       images[0].originalImageUrl,
@@ -62,7 +60,7 @@ describe("POI image gallery", () => {
     expect(screen.getAllByAltText("")).toHaveLength(images.length);
   });
 
-  it("shows an error immediately and retries through Next Image only on request", async () => {
+  it("shows an error immediately and retries the same image only on request", async () => {
     const user = userEvent.setup();
     render(<PoiImageGallery images={images} mainImageId="First" name="Colosseum" />);
     await user.click(screen.getByRole("button", { name: "Open image gallery for Colosseum" }));
@@ -74,7 +72,6 @@ describe("POI image gallery", () => {
     expect(screen.getByText("Loading image…")).toBeVisible();
     const retriedImage = screen.getByRole("img", { name: "Colosseum — photo 1" });
     expect(retriedImage).toHaveAttribute("src", source);
-    expect(retriedImage).toHaveAttribute("src", expect.stringContaining("/_next/image?"));
     fireEvent.load(retriedImage);
     await waitFor(() => expect(retriedImage).toBeVisible());
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();

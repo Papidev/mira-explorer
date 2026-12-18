@@ -234,6 +234,7 @@ const Home = async () => {
                       >
                         <Image
                           src={logo}
+                          unoptimized
                           alt=""
                           width={36}
                           height={36}

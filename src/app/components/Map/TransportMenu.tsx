@@ -15,6 +15,7 @@ const LABELS: Record<TransportMode, string> = {
 const MetroSign = ({ size }: { size: number }) => (
   <Image
     src="/map-styles/sprites/mira@2x.png"
+    unoptimized
     alt=""
     width={size}
     height={size}

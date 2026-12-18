@@ -21,6 +21,7 @@ export const WikipediaLinks = ({ sources }: { sources?: WikipediaSource[] }) => 
       >
         <Image
           src="/icons/wikipedia-w.svg"
+          unoptimized
           alt=""
           width={28}
           height={28}
