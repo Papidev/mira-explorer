@@ -9,7 +9,9 @@ const WIKIMEDIA_WIDTHS = [20, 40, 60, 120, 250, 330, 500, 960];
 // Other images (unscaled Wikimedia originals) are served as they are.
 const wikimediaImageLoader = ({ src, width }: ImageLoaderProps) => {
   // The width may follow a page prefix, as in ".../lossy-page1-960px-File.tif.jpg".
-  const match = src.match(/^(https:\/\/thumb\.wikimedia\.org\/.+\/(?:[a-z]+-)*(?:page\d+-)?)(\d+)px-(.+)$/);
+  const match = src.match(
+    /^(https:\/\/thumb\.wikimedia\.org\/.+\/(?:[a-z]+-)*(?:page\d+-)?)(\d+)px-(.+)$/,
+  );
   if (!match) return src;
   const [, base, storedWidth, rest] = match;
   // The stored width is the largest we know the original supports.

@@ -13,7 +13,9 @@ describe("Wikimedia image loader", () => {
 
   it("never goes beyond the stored thumbnail width", () => {
     expect(wikimediaImageLoader({ src: thumb(960), width: 3840 })).toBe(thumb(960));
-    expect(wikimediaImageLoader({ src: thumb(500, "page1-"), width: 960 })).toBe(thumb(500, "page1-"));
+    expect(wikimediaImageLoader({ src: thumb(500, "page1-"), width: 960 })).toBe(
+      thumb(500, "page1-"),
+    );
   });
 
   it("keeps the page prefix of multi-page files", () => {
@@ -23,7 +25,8 @@ describe("Wikimedia image loader", () => {
   });
 
   it("serves unscaled originals as they are", () => {
-    const original = "https://upload.wikimedia.org/wikipedia/commons/8/86/Pope.jpg?utm_content=thumbnail_unscaled";
+    const original =
+      "https://upload.wikimedia.org/wikipedia/commons/8/86/Pope.jpg?utm_content=thumbnail_unscaled";
     expect(wikimediaImageLoader({ src: original, width: 640 })).toBe(original);
   });
 });
