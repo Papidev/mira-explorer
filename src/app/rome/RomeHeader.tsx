@@ -30,6 +30,7 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
       <div className="flex items-center gap-2 max-sm:flex-1 max-sm:justify-center sm:gap-3">
         <Image
           src="/icons/cities/rome.svg"
+          unoptimized
           alt=""
           width={48}
           height={32}

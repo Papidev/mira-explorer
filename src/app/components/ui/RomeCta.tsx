@@ -34,6 +34,7 @@ export const RomeCta = ({
       {size === "large" && (
         <Image
           src="/icons/cities/rome-blue.svg"
+          unoptimized
           alt=""
           width={36}
           height={24}

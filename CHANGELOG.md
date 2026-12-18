@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.1
+
+### Patch Changes
+
+- Fix images that stopped loading once the image optimization quota ran out: Wikimedia photos are now resized by Wikimedia itself.
+
 ## 0.32.0
 
 ### Minor Changes
