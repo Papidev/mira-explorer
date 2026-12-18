@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.2
+
+### Patch Changes
+
+- Link the GitHub repository and its author in the homepage footer.
+
 ## 0.32.1
 
 ### Patch Changes

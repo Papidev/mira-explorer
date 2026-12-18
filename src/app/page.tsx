@@ -17,6 +17,7 @@ import { ImageAttribution } from "@/app/components/ImageAttribution";
 import { MapShowcase } from "@/app/components/MapShowcase";
 import { MiraLogo } from "@/app/components/ui/MiraLogo";
 import { ThemeSwitch } from "@/app/components/ui/ThemeSwitch";
+import { GitHubMark } from "@/app/components/ui/GitHubMark";
 import { HomeCuriosity } from "@/app/components/HomeCuriosity";
 import { HomeNumbers } from "@/app/components/HomeNumbers";
 import { RomeCta } from "@/app/components/ui/RomeCta";
@@ -359,6 +360,29 @@ const Home = async () => {
       </main>
 
       <footer className="border-brand text-ink-subtle mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-3 border-t-2 px-5 py-6 text-xs sm:px-8 lg:px-12">
+        <div className="border-line flex basis-full flex-wrap items-center justify-between gap-4 border-b pb-5">
+          <p className="text-ink-muted text-sm">
+            Mira is an open project by{" "}
+            <a
+              href="https://github.com/Papidev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink focus-visible:outline-focus rounded-sm font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Papidev
+            </a>
+            . Curious how it&apos;s made?
+          </p>
+          <a
+            href="https://github.com/Papidev/mira-explorer"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border-line-strong text-ink hover:bg-surface-muted focus-visible:outline-focus inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <GitHubMark className="size-5" />
+            View on GitHub
+          </a>
+        </div>
         <div className="flex flex-wrap items-baseline gap-3">
           <Link
             href="/"
