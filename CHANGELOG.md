@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.3
+
+### Patch Changes
+
+- Place search finds a place from its words in any order and tolerates small typos, so "fontana artisti" or "fontna artisti" finds "Fontana degli Artisti".
+
 ## 0.32.2
 
 ### Patch Changes

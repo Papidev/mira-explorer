@@ -1190,6 +1190,22 @@ describe("visitor place search", () => {
     expect(window.location.pathname).toBe("/rome");
   });
 
+  it("finds a place from its words in any order, with a small typo", async () => {
+    const user = userEvent.setup();
+    render(
+      <CityExplorer
+        citySlug="rome"
+        cityName="Rome"
+        coordinates={[12, 41]}
+        initialZoom={15}
+        pois={pois}
+      />,
+    );
+    await user.type(screen.getByRole("combobox", { name: "Search" }), "musem church");
+    expect(await screen.findByRole("option", { name: "A Church Museum" })).toBeVisible();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+
   it("opens an excluded search result without changing the filtered list, then removes its marker on close", async () => {
     const user = userEvent.setup();
     render(
