@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions, Label } from "@headlessui/react";
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
+import Fuse from "fuse.js";
 import type { Poi } from "@/types/Poi";
 
 /** `floating` is the phone search bar over the map, like a map app's; `panel` sits in the filters. */
@@ -15,15 +16,18 @@ export const Search = ({
 }) => {
   const floating = variant === "floating";
   const [query, setQuery] = useState("");
-  const matches = query.trim()
-    ? pois.filter((poi) =>
-        poi.name
-          .normalize("NFD")
-          .replace(/\p{M}/gu, "")
-          .toLowerCase()
-          .includes(query.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()),
-      )
-    : [];
+  // Every word must match, in any order, with small typos and accents ignored; best matches first.
+  const matches = new Fuse(pois, {
+    keys: ["name"],
+    useTokenSearch: true,
+    tokenMatch: "all",
+    ignoreDiacritics: true,
+    ignoreLocation: true,
+    // Tried on the Rome catalog: tolerates "fontna" for "Fontana" without "cafe" matching "Caseggiato".
+    threshold: 0.2,
+  })
+    .search(query.trim())
+    .map(({ item }) => item);
 
   return (
     <Combobox
