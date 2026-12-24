@@ -868,7 +868,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       });
     });
 
-    it("retains hierarchy expansion and name-dependent interpretation during online recalculation", async () => {
+    it("retains selected children and name-dependent interpretation during online recalculation", async () => {
       const write = example();
       write.detail.name = "Basilica Example";
       await prepare([write]);
@@ -877,10 +877,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         ('Church','Church','Churches & cathedrals'), ('Cathedral','Cathedral','Churches & cathedrals'),
         ('Basilica','Basilica','Churches & cathedrals')`);
       await repository.savePoiTypes(await typesWrite(write.detail.id));
-      await saveRule("Q1", ["Churches & cathedrals"]);
-      expect((await repository.getTypeCategoryRules()).rules[0].categoryIds).toEqual(
-        expect.arrayContaining(["Church", "Cathedral", "Basilica"]),
-      );
+      await saveRule("Q1", ["Church", "Cathedral", "Basilica"]);
+      expect((await repository.getTypeCategoryRules()).rules[0].categoryIds).toEqual([
+        "Church",
+        "Cathedral",
+        "Basilica",
+        "Churches & cathedrals",
+      ]);
       expect((await repository.getPoiCategoriesBaseline(write.detail.id))?.categoryIds).toEqual([
         "Basilica",
         "Church",
@@ -1446,7 +1449,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       const revision = randomUUID();
       await pool.query(
         `INSERT INTO content.type_category_rules(type_id,decision,category_ids,origin,revision,reason)
-        VALUES ('Q1','mapped','["architecture"]','automatic',$1,'Old reason'),('Q2','ignored','[]','manual',$2,NULL),('Q3','unmapped','[]','manual',$3,NULL)`,
+        VALUES ('Q1','mapped','["architecture","amphitheatre","tower"]','automatic',$1,'Old reason'),('Q2','ignored','[]','manual',$2,NULL),('Q3','unmapped','[]','manual',$3,NULL)`,
         [revision, randomUUID(), randomUUID()],
       );
       const rules = await repository.getTypeCategoryRules();
@@ -1501,7 +1504,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       ]);
     });
 
-    it("updates the derived scope of a destination-parent-only rule immediately and after reacquisition", async () => {
+    it("keeps a parent-only rule without the child moved under its parent, also after reacquisition", async () => {
       const writes = [example(), example()];
       writes[1].detail.id = randomUUID();
       await prepare(writes);
@@ -1525,7 +1528,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         expectedStateDigest: (await repository.getCategoryCatalog()).stateDigest,
       });
       const after = (await repository.getPoiCategoriesBaseline(writes[1].detail.id))!;
-      expect(after.categoryIds).toEqual(["Culture", "amphitheatre"]);
+      expect(after.categoryIds).toEqual(["Culture"]);
       const refreshed = await typesWrite(writes[1].detail.id);
       refreshed.acquisition.types = acquisition.acquisition.types;
       await repository.savePoiTypes(refreshed);
@@ -3137,7 +3140,7 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
       await save(["pois", b.detail.id, "types"], types, "map", "b", "titus");
       await save(["pois", b.detail.id, "types"], types, "map", "b", "titus");
       await setRule(["Museum"], "map", "b", "titus");
-      // Gallery joins the rule's parent without reaching B, whose categories change when it is deleted.
+      // B has only the parent through its rule: adding, moving or deleting its children never reaches B.
       const gallery = {
         ...(await categoryWrite(a)),
         categoryIds: (await repository.getPoiCategoriesBaseline(a.detail.id))!.categoryIds,
@@ -3148,25 +3151,13 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         ["categories", "Gallery", "delete"],
         { expectedStateDigest: await digest() },
         "map",
-        "b",
-        "titus",
       );
-      await setRule(["Museum"], "map", "b", "titus");
-      // No POI has Arena yet: the move reaches B only through the rule that selects its new parent.
       await save(
         ["categories", "Arena", "move"],
         { parentId: "Museum", expectedStateDigest: await digest() },
         "map",
-        "b",
-        "titus",
       );
-      await save(
-        ["categories", "Arena", "delete"],
-        { expectedStateDigest: await digest() },
-        "map",
-        "b",
-        "titus",
-      );
+      await save(["categories", "Arena", "delete"], { expectedStateDigest: await digest() }, "map");
       await save(
         ["categories", "amphitheatre", "delete"],
         { expectedStateDigest: await digest() },

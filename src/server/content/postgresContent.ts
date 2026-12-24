@@ -682,9 +682,8 @@ export const createPostgresContent = (
           [id, randomUUID(), digest({ categoryIds, move: input })],
         );
       }
-      // A rule selecting only the destination parent also gains its new child under
-      // the existing parent-selection semantics. Recalculate only acquisitions whose
-      // rule scope changed, preserving independent assignments through the usual writer.
+      // Recalculate only acquisitions whose rule scope changed, preserving independent
+      // assignments through the usual writer.
       const accepted = await readTypeRules(client);
       const definitions = accepted.definitions.map(({ parentId, ...entry }) => ({
         ...entry,

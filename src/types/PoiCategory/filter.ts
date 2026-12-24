@@ -8,17 +8,31 @@ import { matchesPoiCategory, type PoiCategory, type PoiCategoryDefinition } from
  */
 export type CategorySelection = PoiCategory[] | null;
 
+/** Filter-only subcategory for the archaeological sites that belong to no other subcategory. */
+export const OTHER_ARCHAEOLOGICAL_SITES = "other-archaeological-sites";
+
 /** The Category Filter: what a selection shows, and the selection each control leads to. */
 export const categoryFilter = (
-  definitions: PoiCategoryDefinition[],
+  catalogDefinitions: PoiCategoryDefinition[],
   pois: Poi[],
   selection: CategorySelection,
 ) => {
+  const siteSubcategories = catalogDefinitions.filter(
+    ({ parent }) => parent === "Archaeological Site",
+  );
+  const definitions = siteSubcategories.length
+    ? [
+        ...catalogDefinitions,
+        { id: OTHER_ARCHAEOLOGICAL_SITES, name: "Other", parent: "Archaeological Site" },
+      ]
+    : catalogDefinitions;
+  const matches = (poi: Poi, id: PoiCategory) =>
+    id === OTHER_ARCHAEOLOGICAL_SITES
+      ? matchesPoiCategory(poi.categories, "Archaeological Site", definitions) &&
+        !siteSubcategories.some((subcategory) => poi.categories?.includes(subcategory.id))
+      : matchesPoiCategory(poi.categories, id, definitions);
   const counts = new Map(
-    definitions.map(({ id }) => [
-      id,
-      pois.filter((poi) => matchesPoiCategory(poi.categories, id, definitions)).length,
-    ]),
+    definitions.map(({ id }) => [id, pois.filter((poi) => matches(poi, id)).length]),
   );
   const available = definitions.map(({ id }) => id).filter((id) => counts.get(id)! > 0);
   const selected = (selection ?? available).filter((id) => counts.has(id));
@@ -29,10 +43,11 @@ export const categoryFilter = (
     definitions.find((definition) => definition.id === id)?.parent;
   // Only everything selected also shows uncategorized POIs.
   const shows = (poi: Poi) =>
-    selected.length > 0 &&
-    (isAll || selected.some((id) => matchesPoiCategory(poi.categories, id, definitions)));
+    selected.length > 0 && (isAll || selected.some((id) => matches(poi, id)));
 
   return {
+    /** The catalog's categories plus the filter-only one. */
+    definitions,
     available,
     selected,
     isAll,
@@ -79,11 +94,7 @@ export const categoryFilter = (
         matchesPoiCategory(poi.categories, category, definitions),
       );
       const activeGroup = matching.find(({ category }) =>
-        selected.some(
-          (id) =>
-            (id === category || parentOf(id) === category) &&
-            matchesPoiCategory(poi.categories, id, definitions),
-        ),
+        selected.some((id) => (id === category || parentOf(id) === category) && matches(poi, id)),
       );
       return (activeGroup ?? matching[0] ?? markerStyleFor(undefined)).marker;
     },

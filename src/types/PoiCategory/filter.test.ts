@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Poi } from "@/types/Poi";
 import { DEFAULT_POI_CATEGORY_DEFINITIONS as definitions, matchesPoiCategory } from ".";
-import { categoryFilter } from "./filter";
+import { categoryFilter, OTHER_ARCHAEOLOGICAL_SITES } from "./filter";
 
 const poi = (id: string, categories: string[]): Poi => ({
   id,
@@ -99,6 +99,34 @@ describe("categoryFilter", () => {
 
   it("counts chosen leaf categories for the summary", () => {
     expect(filterOf(["Arts & Culture", "Museum", "Cathedral"]).selectedCount).toBe(2);
+  });
+
+  it("keeps ungrouped archaeological sites under Other when a subcategory is deselected", () => {
+    const sites = [
+      poi("colosseum", ["Archaeological Site", "Amphitheatre"]),
+      poi("baths", ["Archaeological Site", "Baths"]),
+      poi("house", ["Archaeological Site", "Houses"]),
+    ];
+    const sitesFilter = (selection: string[] | null) =>
+      categoryFilter(
+        [
+          ...definitions,
+          { id: "Baths", name: "Baths", parent: "Archaeological Site" },
+          { id: "Houses", name: "Houses", parent: "Archaeological Site" },
+        ],
+        sites,
+        selection,
+      );
+    const only = sitesFilter(null).selectOnly("Archaeological Site");
+    expect(ids(sitesFilter(sitesFilter(only).toggle("Baths")).visible)).toEqual([
+      "colosseum",
+      "house",
+    ]);
+    expect(ids(sitesFilter([OTHER_ARCHAEOLOGICAL_SITES]).visible)).toEqual(["colosseum"]);
+  });
+
+  it("has no Other while Archaeological Site has no subcategories", () => {
+    expect(filterOf(null).definitions).toEqual(definitions);
   });
 
   it("gives archaeological sites their own color, after the more specific groups", () => {

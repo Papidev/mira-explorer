@@ -8,7 +8,7 @@ POI Types are Wikidata source classifications; Categories are an editable app-ow
 
 Category names are singular where applicable; visitor labels may be plural. The initial vocabulary includes Religion, Arts & Culture, Architecture, Public Spaces, Memorials, Other places, Cathedral, Basilica, Church, Museum, Castle, Mausoleum, Aqueduct, Amphitheatre, Arch, Square, and Archaeological Site.
 
-The hierarchy has two levels. Each child has one top-level parent; categories with children cannot be nested. Religion contains Cathedral, Basilica, Church, Abbey, Baptistery, and Temple. Arts & Culture contains Museum, Library, Archive, and Academy. Architecture contains Castle, Palace, Villa, Fort, Tower, Arch, Amphitheatre, and Aqueduct. Public Spaces contains Square, Street, Fountain, Garden, and Park. Memorials contains Cemetery, Grave, Mausoleum, and Monument. Archaeological Site is a top-level category without children. Other places contains categories without a clearer group, including Guild and Lost sculpture. The Religion parent retains its original ID `Churches & cathedrals`. This hierarchy is independent of Wikidata's.
+The hierarchy has two levels. Each child has one top-level parent; categories with children cannot be nested. Religion contains Cathedral, Basilica, Church, Abbey, and Baptistery. Arts & Culture contains Museum, Library, Archive, and Academy. Architecture contains Castle, Palace, Villa, Fort, Tower, Arch, Amphitheatre, and Aqueduct. Public Spaces contains Square, Street, Fountain, Garden, and Park. Memorials contains Cemetery, Grave, Mausoleum, and Monument. Archaeological Site contains Temple, Catacombs, Houses, Forums, Mithraea, and Baths; sites that fit none keep only the parent. Other places contains categories without a clearer group, including Guild and Lost sculpture. The Religion parent retains its original ID `Churches & cathedrals`. This hierarchy is independent of Wikidata's.
 
 In Manage categories, drag a child or top-level leaf onto a parent, or onto Top level to detach it. Moving preserves IDs and selected children, updates shared rules to the new parent, and removes the old parent assignment when none of its children remain assigned. Renaming preserves IDs and assignments; AI-created categories start at the top level.
 
@@ -20,12 +20,12 @@ Use direct non-deprecated Wikidata P31 types with their IDs and labels; do not t
 
 - An absent rule is **Unmapped**; an explicit empty category list is **Ignored**.
 - Missing or unknown types preserve the POI. Mapping gaps do not make otherwise complete Story Content incomplete.
-- Assigning a parent selects all children; assigning a child includes its parent without its siblings.
-- A saved parent with explicit children preserves that subset; a parent alone selects all children.
+- Assigning a child includes its parent without its siblings; assigning a parent alone assigns no children.
+- Adding a child to a parent never changes the POIs that have only the parent.
 - Clearing a parent clears its children. Clearing one child preserves siblings and removes the parent only when no children remain.
 - Explicit parent assignments preserve the selected religious children; the name refinement below applies to legacy leaf-only rules.
 
-Civil basilica `Q2887138` is explicitly ignored and assigns neither Basilica nor Church. The Constantinian basilica ruins and present Sant'Agnese fuori le mura church remain distinct POIs. Archaeological Site requires another suitable direct type or a future exception; classification must not rewrite source identity or merge places.
+Civil basilica `Q2887138` maps to Forums and assigns neither Basilica nor Church. The Constantinian basilica ruins and present Sant'Agnese fuori le mura church remain distinct POIs. Classification must not rewrite source identity or merge places.
 
 ## Automatic classification
 
@@ -47,11 +47,13 @@ The discovery sidebar is collapsible on mobile. All available categories start s
 | Clear all categories      | Show no POIs on the map or in the list.                   |
 | Exclude the open POI      | Close its detail and clear selection.                     |
 
+Archaeological Site also lists "Other", last: the sites in none of its subcategories, so they stay visible when one is deselected. It exists only in the filter and only when the group has subcategories; it is never assigned to a POI.
+
 Active category subsets exclude uncategorized POIs. Religion child scopes are disjoint. For legacy mapped religious types, catalog naming determines the scope:
 
 - Basilica in the name selects Basilica, even for a cathedral.
 - Cathedral requires Cathedral or Cattedrale, case-insensitive.
-- Otherwise use Church; these rules never classify ignored civil basilicas.
+- Otherwise use Church; these rules never classify civil basilicas.
 
 After naming refinement, configured precedence is Cathedral over Basilica/Church, then Basilica over Church. Source types stay unchanged; child counts sum to the parent, and counts/detail retention use the same rules.
 

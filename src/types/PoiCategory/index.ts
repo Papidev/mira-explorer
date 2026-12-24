@@ -106,35 +106,3 @@ export const matchesPoiCategory = (
         category === selected || definitions.find(({ id }) => id === category)?.parent === selected,
     ),
   );
-
-// A parent with explicit children represents that subset; a parent alone selects all children.
-export const expandPoiCategorySelection = (
-  categories: PoiCategory[],
-  definitions: PoiCategoryDefinition[],
-  includeParents = true,
-) => {
-  const expanded = [
-    ...new Set(
-      categories.flatMap((id) => [
-        id,
-        ...(definitions.some(
-          (category) => category.parent === id && categories.includes(category.id),
-        )
-          ? []
-          : definitions
-              .filter((category) => category.parent === id)
-              .map((category) => category.id)),
-      ]),
-    ),
-  ];
-  return includeParents
-    ? [
-        ...new Set([
-          ...expanded,
-          ...definitions
-            .filter((category) => expanded.includes(category.id) && category.parent)
-            .map((category) => category.parent!),
-        ]),
-      ]
-    : expanded;
-};
