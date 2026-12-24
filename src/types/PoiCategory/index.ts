@@ -4,6 +4,7 @@ export const POI_TOP_LEVEL_CATEGORIES = [
   "Architecture",
   "Public Spaces",
   "Memorials",
+  "Archaeological Site",
   "Other places",
 ] as const;
 
@@ -29,7 +30,6 @@ export const POI_SUBCATEGORIES = [
   { name: "Amphitheatre", parent: "Architecture", supersedes: [] },
   { name: "Arch", parent: "Architecture", supersedes: [] },
   { name: "Square", parent: "Public Spaces", supersedes: [] },
-  { name: "Archaeological Site", parent: "Other places", supersedes: [] },
   { name: "Palace", parent: "Architecture", supersedes: [] },
   { name: "Tower", parent: "Architecture", supersedes: [] },
   { name: "Guild", parent: "Other places", supersedes: [] },

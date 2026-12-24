@@ -260,7 +260,7 @@ describe("visitor category filtering", () => {
         initialZoom={15}
         pois={[
           ...pois,
-          ...["Castle", "Square", "Monument", "Archaeological Site"].map((category) => ({
+          ...["Castle", "Square", "Monument", "Guild"].map((category) => ({
             ...pois[0],
             id: category,
             name: `A ${category}`,
@@ -274,7 +274,7 @@ describe("visitor category filtering", () => {
       ["Architecture", "Castle"],
       ["Public Spaces", "Square"],
       ["Memorials", "Monument"],
-      ["Other places", "Archaeological Site"],
+      ["Other places", "Guild"],
     ]) {
       expect(screen.getByRole("checkbox", { name: parent })).toBeChecked();
       await user.click(screen.getByRole("button", { name: `Show subcategories for ${parent}` }));
@@ -282,10 +282,10 @@ describe("visitor category filtering", () => {
     }
 
     await user.click(screen.getByRole("checkbox", { name: "Other places" }));
-    expect(screen.getByRole("checkbox", { name: "Archaeological Site" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Guild" })).not.toBeChecked();
     expect(getListedPois()).toHaveLength(6);
 
-    await user.click(screen.getByRole("checkbox", { name: "Archaeological Site" }));
+    await user.click(screen.getByRole("checkbox", { name: "Guild" }));
     expect(screen.getByRole("checkbox", { name: "Other places" })).toBeChecked();
     expect(getListedPois()).toHaveLength(8);
   });
