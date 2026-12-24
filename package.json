@@ -1,6 +1,6 @@
 {
   "name": "mira-explorer",
-  "version": "0.33.5",
+  "version": "0.33.6",
   "private": true,
   "packageManager": "pnpm@10.18.0",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "deps:install": "pnpm install --frozen-lockfile",
     "dev": "pnpm catalog:build && next dev",
-    "build": "pnpm catalog:build && next build",
+    "build": "next build",
     "test": "pnpm catalog:build && vitest run",
     "start": "next start",
     "lint": "eslint",

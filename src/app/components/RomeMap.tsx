@@ -20,7 +20,7 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
         </p>
       </>
     );
-  const { pois, categoryDefinitions, aliases, publishedCounts } = map;
+  const { pois, categoryDefinitions, publishedCounts } = map;
   const initialSelectedPoi = map.findLinkedPoi(initialPoiSlug);
   const coordinates: [number, number] = initialSelectedPoi
     ? [initialSelectedPoi.coordinates.lng, initialSelectedPoi.coordinates.lat]
@@ -52,7 +52,6 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
           // Previews load after the map is drawn, which keeps them out of the page's HTML.
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           pois={pois.map(({ previewDescription, shortDescription, mainImageUrl, ...poi }) => poi)}
-          aliases={aliases}
           initialPersonSlug={initialPersonSlug}
           initialStory={initialStory}
         />

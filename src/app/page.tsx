@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-// Picks by online slug. Missing or failed online reads hide them; local content never replaces them.
+// Picks by online slug. Missing or failed online reads hide them.
 const readPicks = async () => {
   await connection();
   const map = await visitorContent.map("rome");

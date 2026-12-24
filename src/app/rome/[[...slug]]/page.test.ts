@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/server", () => ({ connection: async () => {} }));
-// The real merge runs over a faked online read and the mocked local catalog.
+// The real content rules run over a faked online read.
 vi.mock("@/server/visitorContent", async () => {
   const { createVisitorContent } = await import("@/server/visitorContent/createVisitorContent");
-  const { publicCatalog } = await import("@/server/publicCatalog");
   const online = {
     getCity: async () => ({
       city: "rome",
@@ -32,56 +31,32 @@ vi.mock("@/server/visitorContent", async () => {
   };
   return {
     visitorContent: createVisitorContent({
-      online: {
-        ...online,
-        getPeople: async () => [{ slug: "augustus", wikidataId: "Q1405" }],
-        getStory: async () => null,
-        getPerson: async () => null,
-        getPersonBySlug: async (slug: string) =>
-          slug === "augustus"
-            ? {
-                id: "internal-augustus",
-                slug,
-                name: "Augustus",
-                textFormat: "markdown" as const,
-                content: {
-                  description: [
-                    { text: "The **first** emperor.", sourceIds: ["en"] },
-                    { text: "He rebuilt Rome.", sourceIds: ["en"] },
-                  ] as [
-                    { text: string; sourceIds: string[] },
-                    { text: string; sourceIds: string[] },
-                  ],
-                  curiosities: [],
-                },
-                sources: [],
-                linkedPois: [{ id: "0b6f3c1e-8c1a-4a55-9a51-1c2f8f7c9d10", city: "rome" } as never],
-                updatedAt: "2026-01-01T00:00:00Z",
-              }
-            : null,
-      },
-      local: publicCatalog,
+      ...online,
+      getPeople: async () => [{ slug: "augustus", wikidataId: "Q1405" }],
+      getStory: async () => null,
+      getPerson: async () => null,
+      getPersonBySlug: async (slug: string) =>
+        slug === "augustus"
+          ? {
+              id: "internal-augustus",
+              slug,
+              name: "Augustus",
+              textFormat: "markdown" as const,
+              content: {
+                description: [
+                  { text: "The **first** emperor.", sourceIds: ["en"] },
+                  { text: "He rebuilt Rome.", sourceIds: ["en"] },
+                ] as [{ text: string; sourceIds: string[] }, { text: string; sourceIds: string[] }],
+                curiosities: [],
+              },
+              sources: [],
+              linkedPois: [{ id: "0b6f3c1e-8c1a-4a55-9a51-1c2f8f7c9d10", city: "rome" } as never],
+              updatedAt: "2026-01-01T00:00:00Z",
+            }
+          : null,
     }),
   };
 });
-vi.mock("@/server/publicCatalog", () => ({
-  publicCatalog: {
-    getCatalogCity: () => "rome",
-    getStoryContent: () => undefined,
-    getPerson: () => undefined,
-    getPersonBySlug: () => undefined,
-    getPois: () => [
-      {
-        id: "local-place",
-        city: "rome",
-        name: "Local place",
-        coordinates: { lng: 12.5, lat: 41.9 },
-      },
-    ],
-    getCategoryDefinitions: () => [],
-  },
-}));
-
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { renderToStaticMarkup } from "react-dom/server";
 import PersonPage, { generateMetadata as personPageMetadata } from "@/app/people/[slug]/page";
@@ -170,7 +145,7 @@ describe("Rome place links", () => {
     expect(await redirectOf(from)).toBe(to);
   });
 
-  it.each(["/rome", "/rome/ara-pacis", "/rome/local-place?person=augustus"])(
+  it.each(["/rome", "/rome/ara-pacis", "/rome/ara-pacis?person=augustus"])(
     "opens %s as it is",
     async (path) => {
       expect(await redirectOf(path)).toBeNull();
@@ -184,7 +159,6 @@ describe("sitemap", () => {
       "https://www.explorewithmira.app",
       "https://www.explorewithmira.app/rome",
       "https://www.explorewithmira.app/rome/ara-pacis",
-      "https://www.explorewithmira.app/rome/local-place",
       "https://www.explorewithmira.app/people/augustus",
     ]);
   });

@@ -35,6 +35,22 @@ describe("online visitor presentation", () => {
     });
   });
 
+  it("keeps a Basilica out of Church, which online categories do not say", () => {
+    expect(
+      toVisitorCity({
+        city: "rome",
+        pois: [],
+        categoryDefinitions: [
+          { id: "Basilica", name: "Basilica" },
+          { id: "Church", name: "Church" },
+        ],
+      }).categoryDefinitions,
+    ).toEqual([
+      { id: "Basilica", name: "Basilica", supersedes: ["Church"] },
+      { id: "Church", name: "Church" },
+    ]);
+  });
+
   it("preserves published People references, Markdown, history dates and Wikipedia editions", () => {
     const { detail } = exampleStoryWrite();
     detail.story.topics.history = [
