@@ -1,10 +1,16 @@
 # mira-explorer
 
-## 0.32.5
+## 0.32.6
 
 ### Patch Changes
 
 - Public spaces have a magenta marker on the map, easier to tell apart from the orange one for architecture.
+
+## 0.32.5
+
+### Patch Changes
+
+- Categories moved to the top level in the online catalog now appear there in the map filters instead of staying under their old group.
 
 ## 0.32.4
 
