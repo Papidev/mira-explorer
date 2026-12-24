@@ -133,7 +133,7 @@ export const CityExplorer = ({
         className="z-30 touch-pan-y"
       >
         <Sidebar
-          categoryDefinitions={categoryDefinitions}
+          categoryDefinitions={filter.definitions}
           pois={pois}
           visiblePois={poisListed ? visiblePois : []}
           filter={filter}

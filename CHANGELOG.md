@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.0
+
+### Minor Changes
+
+- Archaeological sites can be filtered by subcategory, with an "Other" entry for the sites in none of them.
+
 ## 0.32.7
 
 ### Patch Changes

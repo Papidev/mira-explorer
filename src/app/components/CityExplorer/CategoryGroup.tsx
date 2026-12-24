@@ -4,7 +4,7 @@ import {
   type PoiCategory,
   type PoiCategoryDefinition,
 } from "@/types/PoiCategory";
-import type { CategoryFilter } from "@/types/PoiCategory/filter";
+import { OTHER_ARCHAEOLOGICAL_SITES, type CategoryFilter } from "@/types/PoiCategory/filter";
 import { CategoryOption } from "./CategoryOption";
 
 export const CategoryGroup = ({
@@ -25,7 +25,11 @@ export const CategoryGroup = ({
   const { checked, indeterminate, count } = filter.stateOf(category);
   const children = definitions
     .filter(({ parent }) => parent === category)
-    .sort((a, b) => (a.label ?? a.name).localeCompare(b.label ?? b.name, "en"))
+    .sort(
+      (a, b) =>
+        Number(a.id === OTHER_ARCHAEOLOGICAL_SITES) - Number(b.id === OTHER_ARCHAEOLOGICAL_SITES) ||
+        (a.label ?? a.name).localeCompare(b.label ?? b.name, "en"),
+    )
     .map(({ id }) => ({
       name: id,
       count: filter.stateOf(id).count,
