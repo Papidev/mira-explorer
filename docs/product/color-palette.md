@@ -1,6 +1,6 @@
 # Mira color palette
 
-Mira has **two brand colors**, Mira Yellow and Atlas Blue, supported by **one neutral scale** and **two themes**, light and dark. The interface also assigns colors to **six content roles**, **four feedback states**, and **eight map categories**.
+Mira has **two brand colors**, Mira Yellow and Atlas Blue, supported by **one neutral scale** and **two themes**, light and dark. The interface also assigns colors to **six content roles**, **four feedback states**, and **nine map categories**.
 
 These counts describe design roles. Some roles share a color family. Tints, opacity variants, gradients, map tiles, and photography are outside the count.
 
@@ -50,7 +50,7 @@ Keep fixed colors for content that does not change with the theme: white text on
 | State                       | Color family    | Examples                                                     |
 | --------------------------- | --------------- | ------------------------------------------------------------ |
 | Information                 | Sky             | Work-in-progress notice and informational panels.            |
-| Success                     | Green / emerald | Successful admin actions and completed generation.           |
+| Success                     | Green / emerald | Completed and successful operations.                         |
 | Warning                     | Amber           | Filter exclusions, work in progress, and partial outcomes.   |
 | Error or destructive action | Red             | Failed operations, error messages, and destructive controls. |
 
@@ -58,15 +58,16 @@ Use text or an icon alongside the color to identify the state.
 
 ## Map categories
 
-| Category       | Color   | Marker value |
-| -------------- | ------- | ------------ |
-| Religion       | Yellow  | `#FACC15`    |
-| Arts & Culture | Emerald | `#10B981`    |
-| Architecture   | Orange  | `#EA580C`    |
-| Memorials      | Violet  | `#8B5CF6`    |
-| Public Spaces  | Magenta | `#D6249F`    |
-| Sports         | Blue    | `#2563EB`    |
-| Nature         | Lime    | `#65A30D`    |
-| Other places   | Cyan    | `#3FB1CE`    |
+| Category            | Color   | Marker value |
+| ------------------- | ------- | ------------ |
+| Religion            | Yellow  | `#FACC15`    |
+| Arts & Culture      | Emerald | `#10B981`    |
+| Architecture        | Orange  | `#EA580C`    |
+| Memorials           | Violet  | `#8B5CF6`    |
+| Public Spaces       | Magenta | `#D6249F`    |
+| Sport               | Blue    | `#2563EB`    |
+| Nature              | Lime    | `#65A30D`    |
+| Archaeological Site | Brown   | `#92400E`    |
+| Other places        | Cyan    | `#3FB1CE`    |
 
-Markers keep their colors in both themes; the Rome map switches between the OpenFreeMap Liberty and Fiord basemaps (Fiord is a dark blue style whose roads and labels stay readable). The marker and its filter pin share a category color and icon. A selected marker keeps its category hue and gains a larger silhouette and outline. See the [category rules](../poi-categories.md) and the [marker color definitions](../../src/app/components/categoryMarkerColors.ts).
+Markers keep their colors in both themes; the Rome map switches between Mira's own copies of the OpenFreeMap Liberty and Fiord basemaps (Fiord is a dark blue style whose roads and labels stay readable). The marker and its filter pin share a category color and icon. A selected marker keeps its category hue and gains a larger silhouette and outline. See the [category rules](../poi-categories.md) and the [marker color definitions](../../src/app/components/categoryMarkerColors.ts).

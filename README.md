@@ -37,9 +37,9 @@ Open [http://localhost:3000](http://localhost:3000). Installation activates Husk
 
 ## Publication and deployment
 
-CI skips dependency installation and application checks when every changed file
-is under `docs/` or is `README.md` or `AGENTS.md`. The required `ci` check still
-completes successfully. Other changes and manually dispatched runs use the full
+CI skips application checks when every changed file is under `docs/` or is
+`README.md` or `AGENTS.md`; formatting is still checked with Prettier. The
+required `ci` check still runs. Other changes and manually dispatched runs use the full
 CI workflow.
 
 ### Excluding your browser from Web Analytics
@@ -167,7 +167,7 @@ The first eligible full-name mention of each Related Person in the Story opens
 their sheet, using sky blue with an underline. Names must match the saved Related
 Person name; unresolved People stay plain text. Existing Markdown links retain
 their destinations. Person links take precedence over keyword emphasis.
-Selected map markers grow by 40%, with a light outline and stronger shadow,
+Selected map markers grow by 60%, with a light outline and stronger shadow,
 while retaining their category color.
 History uses a vertical timeline in chronological order; undated entries follow
 dated events with a hollow point and no date label. Architecture and Art retain
@@ -196,7 +196,7 @@ The basemap uses Mira's own styles in `public/map-styles/`: `light.json` and `da
 
 Both styles hide the basemap's own place labels so they never clash with curated markers. From zoom 17 they show transport stops in four groups (metro, buses & trams, trains, airports), with metro stations drawn larger and placed first. Visitors show or hide each group from the small metro button in the map's bottom-right corner. Their red "M" icon lives in Mira's own sprite, `public/map-styles/sprites/mira`, rendered from the public-domain [Logo Metropolitane Italia](https://commons.wikimedia.org/wiki/File:Logo_Metropolitane_Italia.svg); the map resolves the sprite's path to an absolute URL when it loads a style. The dark style brightens Fiord's labels, footpaths, and park outlines.
 
-Each parent category has a distinct map marker and matching pin in the filters: Religion yellow, Arts & Culture green, Architecture orange, Memorials violet, Public Spaces rose, Sport blue, Nature lime green, and Other places cyan. Markers and filter pins also share a category symbol from Font Awesome Free, displayed directly on the category color. Selected checkboxes use a dark-blue checkmark and border on white; partial selections use the same pairing for the minus sign. A selected marker darkens while keeping its category color.
+Each parent category has a distinct map marker and matching pin in the filters: Religion yellow, Arts & Culture green, Architecture orange, Memorials violet, Public Spaces magenta, Sport blue, Nature lime green, Archaeological Site brown, and Other places cyan. Markers and filter pins also share a category symbol from Font Awesome Free, displayed directly on the category color. Selected checkboxes use a dark-blue checkmark and border on white; partial selections use the same pairing for the minus sign. A selected marker keeps its category color.
 
 Filters and Stories open in panels over the map, with full-width panels on mobile and resizable panels on larger screens. Open filters with the Filters tab or swipe right from the map’s left edge. All available categories start selected. Categories are collapsed under **All categories** until expanded with its arrow; parent categories are ordered alphabetically with Other places last, and subcategories are ordered alphabetically. The selection summary shows All, None, or the number of selected available leaf categories without counting parents twice. Clearing **All categories** also expands the category list. The **All categories** checkbox clears all categories when checked, selects all when unchecked or partially selected, and shows a dash for partial selection. Double-click anywhere on a category row to select only that category; choosing a parent also selects its subcategories. A short hint above the category list explains the shortcut. To show only museums with a keyboard or touch, clear all categories and select Museum. Categories match with OR semantics; no categories selected means no POIs on the map or in the list. See [POI Categories](docs/poi-categories.md#visitor-filtering) for filtering rules and [Entity Discovery](docs/entity-discovery.md) for planned discovery features.
 
@@ -210,9 +210,9 @@ Stories and Person details offer a quiet **Read on Wikipedia** link at the end o
 
 Story saves retain `wikipediaSources` (article title and URL) in versioned Story Content, independently of local Source text. Person links use the Source metadata already in their versioned records. Visitor reads derive these links from the online publication’s Source metadata, so production does not need local Sources. Older local Stories retain their existing optional metadata for editorial tooling.
 
-Published POI Stories open a centered, light-background image gallery with the map visible behind it when the main image is clicked. Browse with bottom thumbnails, Previous/Next controls, left/right keys, or horizontal swipes; Escape or Close returns to the drawer. All gallery images use Next Image. Gallery views use the saved thumbnail URLs with responsive Next Image sizes; the gallery does not construct alternative source URLs. Loading, available, and unavailable states are explicit. A failed photo offers **Retry**, which repeats the same optimized request only when clicked; there are no automatic direct-source fallbacks or session error caches. **Open original** explicitly opens the full-resolution original in a new tab. Each image retains its attribution and license link. Local-only Stories retain their existing single-image display.
+Published POI Stories open a centered, light-background image gallery with the map visible behind it when the main image is clicked. Browse with bottom thumbnails, Previous/Next controls, left/right keys, or horizontal swipes; Escape or Close returns to the drawer. All gallery images use Next Image. Gallery views use the saved thumbnail URLs with responsive Next Image sizes; the gallery does not construct alternative source URLs. Loading, available, and unavailable states are explicit. A failed photo offers **Retry**, which repeats the same request only when clicked; there are no automatic direct-source fallbacks or session error caches. **Open original** explicitly opens the full-resolution original in a new tab. Each image retains its attribution and license link. Local-only Stories retain their existing single-image display.
 
-Public homepage, POI preview, Story, and Person images use `next/image` with responsive sizes and reserved layout space. Next.js resizes and caches images and serves WebP to supported browsers. The image optimizer accepts HTTPS Wikimedia Commons images from `thumb.wikimedia.org` and `upload.wikimedia.org`; query strings are allowed for Wikimedia's thumbnail metadata. Preview and Story image-error fallbacks remain available.
+Public homepage, POI preview, Story, and Person images use `next/image` with responsive sizes and reserved layout space. Vercel Image Optimization is off: Wikimedia resizes its own thumbnails, and `src/utils/wikimediaImageLoader.ts` requests only the widths Wikimedia serves, up to the saved thumbnail's width. Other images are served as they are. Preview and Story image-error fallbacks remain available.
 
 ## Tailwind Plus / Catalyst
 
@@ -226,4 +226,4 @@ Track bugs, improvements, and future ideas in GitHub Issues and the shared [Mira
 
 ## Admin content API
 
-The server exposes Bearer-authenticated v1 catalog, category, Wikidata acquisition, type rule, Story and Person writes, plus private reads for the Admin. Runtime database credentials stay on the server. See [configuration, contract and verification](docs/admin-content-api.md) and the [private-client handoff](docs/poi-categories-client-handoff.md).
+The server exposes Bearer-authenticated v1 catalog, category, Wikidata acquisition, type rule, Story and Person writes, plus private reads for the Admin. Runtime database credentials stay on the server. See [configuration, contract and verification](docs/admin-content-api.md).
