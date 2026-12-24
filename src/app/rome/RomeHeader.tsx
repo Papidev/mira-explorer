@@ -1,6 +1,7 @@
 import { MapPinIcon, UsersIcon } from "@heroicons/react/24/outline";
 import Image from "next/image";
 import Link from "next/link";
+import { GitHubMark } from "@/app/components/ui/GitHubMark";
 import { MiraLogo } from "@/app/components/ui/MiraLogo";
 import { AppVersion } from "@/app/components/ui/AppVersion";
 import { ThemeSwitch } from "@/app/components/ui/ThemeSwitch";
@@ -40,6 +41,16 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
           </span>
           {/* Below lg the map note takes over. */}
           <WorkInProgressNotice tone="dark" mapNoteBelowLg />
+          <a
+            href="https://github.com/Papidev/mira-explorer"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View on GitHub"
+            title="View on GitHub"
+            className="focus-visible:outline-brand relative shrink-0 rounded-full text-white/85 transition-colors after:absolute after:-inset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 max-sm:hidden"
+          >
+            <GitHubMark className="size-5" />
+          </a>
           <ThemeSwitch tone="dark" />
         </div>
       </div>
@@ -55,22 +66,25 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
             height={32}
             className="h-auto w-12 shrink-0 sm:w-16"
           />
-          <div className="relative">
-            <p className="text-brand mb-1.5 text-[9px]/3 font-bold tracking-[0.24em] uppercase max-sm:[text-box:trim-both_cap_alphabetic] sm:absolute sm:bottom-full sm:mb-2">
-              Italy
+          {/* The tagline sits on the baseline of "Rome", so both read as one line. */}
+          <div className="flex items-baseline gap-6">
+            <div className="relative">
+              <p className="text-brand mb-1.5 text-[9px]/3 font-bold tracking-[0.24em] uppercase max-sm:[text-box:trim-both_cap_alphabetic] sm:absolute sm:bottom-full sm:mb-2">
+                Italy
+              </p>
+              <CityTitle
+                citySlug="rome"
+                detailsOpen={detailsOpen}
+                className="font-serif text-4xl/none tracking-tight [text-box:trim-both_cap_alphabetic] sm:text-5xl/none"
+              >
+                Rome
+              </CityTitle>
+            </div>
+            <p className="hidden text-sm/5 text-white/90 [text-box:trim-both_cap_alphabetic] lg:block">
+              Every place worth knowing, in Rome and beyond its walls.
             </p>
-            <CityTitle
-              citySlug="rome"
-              detailsOpen={detailsOpen}
-              className="font-serif text-4xl/none tracking-tight [text-box:trim-both_cap_alphabetic] sm:text-5xl/none"
-            >
-              Rome
-            </CityTitle>
           </div>
         </div>
-        <p className="hidden text-sm/5 text-white/90 [text-box:trim-both_cap_alphabetic] lg:block">
-          Every place worth knowing, in Rome and beyond its walls.
-        </p>
         {counts && (
           <div className="ml-auto hidden shrink-0 items-baseline gap-3 rounded-md bg-white/10 px-3 py-1.5 text-sm/5 tabular-nums sm:flex">
             <span className="flex items-baseline gap-1.5">
