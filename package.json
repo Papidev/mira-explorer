@@ -33,7 +33,7 @@
     "maplibre-gl": "^6.18.0",
     "mdast-util-from-markdown": "2.1.0",
     "motion": "15.0.3",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
