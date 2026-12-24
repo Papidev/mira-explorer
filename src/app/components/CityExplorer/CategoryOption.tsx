@@ -38,7 +38,9 @@ export const CategoryOption = ({
   const label = definition?.label ?? definition?.name ?? category;
   const content = (
     <>
-      <span className={`flex flex-1 items-center gap-1.5 ${disclosure ? "font-semibold" : ""}`}>
+      <span
+        className={`flex flex-1 items-center gap-1.5 ${definition?.parent ? "" : "font-semibold"}`}
+      >
         {label}
       </span>
       {definition?.parent && (
