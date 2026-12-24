@@ -6,20 +6,24 @@ Next.js 16 + React 19 visit companion for history, art, and culture. The map hel
 
 ![Mira's Rome map with a place preview and its Story open](public/rome-map-showcase-v0-33-temple-of-hadrian.webp)
 
-**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, MapLibre GL with OpenFreeMap tiles, PostgreSQL (Supabase), Vercel. Content is written and reviewed in [Mira Admin](https://github.com/Papidev/mira-admin); shared API schemas live in [mira-shared](https://github.com/Papidev/mira-shared).
+**Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, MapLibre GL with OpenFreeMap tiles, PostgreSQL (Supabase), Vercel. Content is written and reviewed in Mira Admin, a private repository; shared API schemas live in [mira-shared](https://github.com/Papidev/mira-shared).
 
 Design rules for logos, typography, and colors live in [Brand assets](docs/brand.md).
 
 ## Getting Started
 
-Use **pnpm only**.
+You need Node.js 26 and pnpm 10. Use **pnpm only**.
 
 ```bash
+git clone https://github.com/Papidev/mira-explorer.git
+cd mira-explorer
 pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Installation activates Husky: staged files are formatted with Prettier and staged JS/TS checked/fixed with ESLint. Select checks according to [Testing & Verification](AGENTS.md#testing--verification).
+Open [http://localhost:3000](http://localhost:3000). No environment variables are needed to install, start, or build the app. Without the content database, though, the homepage hides its cover and discoveries, and `/rome` says that places are temporarily unavailable: see [What this repository leaves out](#what-this-repository-leaves-out).
+
+Installation activates Husky: staged files are formatted with Prettier and staged JS/TS checked/fixed with ESLint. Select checks according to [Testing & Verification](AGENTS.md#testing--verification).
 
 | Route          | Purpose                   |
 | -------------- | ------------------------- |
@@ -34,6 +38,18 @@ Open [http://localhost:3000](http://localhost:3000). Installation activates Husk
 | `pnpm catalog:build` | Rebuild the snapshot independently.               |
 | `pnpm start`         | Run the production server.                        |
 | `pnpm lint`          | ESLint.                                           |
+
+## What this repository leaves out
+
+The app's source and the versioned content under `data/` are public. These parts are not:
+
+| Not included       | What it means for a clone                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content database   | Holds the online publications. The map needs it even for the places in `data/`, because it must know which ones were replaced or removed online. There is no public copy or seed yet.                                                               |
+| Mira Admin         | The private `Papidev/mira-admin` repository, where content is generated, reviewed, and saved. It also manages the local database copy. Links to it, and to the shared Mira Project board, return 404 without access. Explorer never needs its code. |
+| Tailwind Plus      | Paid source, kept in the gitignored `.tailwind-plus/` as a design reference. The app never imports it, so nothing breaks without it. See [Tailwind Plus / Catalyst](#tailwind-plus--catalyst).                                                      |
+| Environment files  | `.env*` files hold credentials and are never committed. See [server configuration](docs/admin-content-api.md#server-configuration) for the variables.                                                                                               |
+| Generated snapshot | `data/public/` is rebuilt by `pnpm dev` and `pnpm build`.                                                                                                                                                                                           |
 
 ## Publication and deployment
 

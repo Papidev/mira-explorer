@@ -1,5 +1,12 @@
 # mira-explorer
 
+## 0.33.4
+
+### Patch Changes
+
+- The "In progress" notice now links to the project on GitHub and credits its author, Papidev.
+- The Rome map header now shows a GitHub link, and its tagline lines up with the city name.
+
 ## 0.33.3
 
 ### Patch Changes

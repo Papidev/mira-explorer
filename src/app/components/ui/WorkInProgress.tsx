@@ -1,8 +1,9 @@
 "use client";
 
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import { WrenchScrewdriverIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArrowUpRightIcon, WrenchScrewdriverIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useSyncExternalStore } from "react";
+import { GitHubMark } from "./GitHubMark";
 
 // Mira is still being built. The status shows in two forms: a quiet header tag that opens
 // the full notice, and a one-time note over the Rome map below lg, where the Rome header
@@ -95,6 +96,19 @@ export const WorkInProgressNotice = ({
         <strong className="font-semibold">{TITLE}.</strong> Mira is still being built. Content and
         features may be incomplete or change.
       </p>
+      <a
+        href="https://github.com/Papidev/mira-explorer"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="-mx-4 mt-4 -mb-4 flex items-center gap-3 rounded-b-lg border-t border-sky-200 bg-sky-100/70 px-4 py-3 hover:bg-sky-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-700 dark:border-sky-900 dark:bg-sky-900/40 dark:hover:bg-sky-900"
+      >
+        <GitHubMark className="size-7 shrink-0" />
+        <span className="flex-1">
+          <span className="block font-semibold">Papidev</span>
+          <span className="block text-xs">mira-explorer on GitHub</span>
+        </span>
+        <ArrowUpRightIcon className="size-4 shrink-0" aria-hidden="true" />
+      </a>
     </PopoverPanel>
   </Popover>
 );
