@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.6
+
+### Patch Changes
+
+- Public spaces have a magenta marker on the map, easier to tell apart from the orange one for architecture.
+
 ## 0.32.5
 
 ### Patch Changes

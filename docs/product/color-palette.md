@@ -64,7 +64,7 @@ Use text or an icon alongside the color to identify the state.
 | Arts & Culture | Emerald | `#10B981`    |
 | Architecture   | Orange  | `#EA580C`    |
 | Memorials      | Violet  | `#8B5CF6`    |
-| Public Spaces  | Rose    | `#E11D48`    |
+| Public Spaces  | Magenta | `#D6249F`    |
 | Sports         | Blue    | `#2563EB`    |
 | Nature         | Lime    | `#65A30D`    |
 | Other places   | Cyan    | `#3FB1CE`    |
