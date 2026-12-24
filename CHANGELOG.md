@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.3
+
+### Patch Changes
+
+- On tablets and larger screens, the Mira logo now leads the Rome map page from a bar at the top left, so the way back to the homepage is easier to find.
+
 ## 0.33.2
 
 ### Patch Changes
