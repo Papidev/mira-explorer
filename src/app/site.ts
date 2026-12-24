@@ -7,7 +7,7 @@ export const siteOpenGraph = {
   type: "website",
   siteName: "Mira",
   locale: "en",
-  images: [{ url: "/rome-map-showcase-v0-28-sant-andrea.webp", width: 3456, height: 1596 }],
+  images: [{ url: "/rome-map-showcase-v0-33-temple-of-hadrian.webp", width: 3456, height: 1596 }],
 } satisfies Metadata["openGraph"];
 
 // Search results and link previews cut longer descriptions anyway.

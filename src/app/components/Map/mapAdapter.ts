@@ -43,7 +43,7 @@ const POI_LAYERS = [POI_LAYER, SELECTED_POI_LAYER];
  * Pixels within which places share a bubble, the fewest places a bubble holds,
  * and the zoom from which they all stand apart.
  */
-const CLUSTER_RADIUS = 34;
+const CLUSTER_RADIUS = 54;
 const CLUSTER_MIN_POINTS = 3;
 const CLUSTER_MAX_ZOOM = 16;
 /**

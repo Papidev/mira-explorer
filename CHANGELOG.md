@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.2
+
+### Patch Changes
+
+- The Rome map looks less crowded: count bubbles now gather places from a slightly wider area.
+
 ## 0.33.1
 
 ### Patch Changes
