@@ -66,8 +66,8 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
             height={32}
             className="h-auto w-12 shrink-0 sm:w-16"
           />
-          {/* The tagline sits on the baseline of "Rome", so both read as one line. */}
-          <div className="flex items-baseline gap-6">
+          {/* The rule is as tall as the letters of "Rome", and the tagline is centred on them. */}
+          <div className="flex gap-6">
             <div className="relative">
               <p className="text-brand mb-1.5 text-[9px]/3 font-bold tracking-[0.24em] uppercase max-sm:[text-box:trim-both_cap_alphabetic] sm:absolute sm:bottom-full sm:mb-2">
                 Italy
@@ -80,9 +80,11 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
                 Rome
               </CityTitle>
             </div>
-            <p className="hidden text-sm/5 text-white/90 [text-box:trim-both_cap_alphabetic] lg:block">
-              Every place worth knowing, in Rome and beyond its walls.
-            </p>
+            <div className="hidden items-center border-l border-white/30 pl-6 lg:flex">
+              <p className="text-sm/5 text-white/90 [text-box:trim-both_cap_alphabetic]">
+                Every place worth knowing, in Rome and beyond its walls.
+              </p>
+            </div>
           </div>
         </div>
         {counts && (
