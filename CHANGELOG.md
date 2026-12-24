@@ -1,10 +1,16 @@
 # mira-explorer
 
-## 0.33.6
+## 0.33.7
 
 ### Patch Changes
 
 - The Rome map, place pages and People pages now show only content published online. Old links that used a place's former address open the map instead of the place.
+
+## 0.33.6
+
+### Patch Changes
+
+- Typing in the Rome map search no longer lags: it now shows only the 10 best matches.
 
 ## 0.33.5
 
