@@ -2,7 +2,7 @@
 
 Mirrored from private repository commit `d7b058953812857031bba5eafe431f1ac59c907d`; only reference links are adapted. Implementation and verification notes: [Admin content API](admin-content-api.md). The additive POI category endpoints and their schema/deployment prerequisites are specified in [POI category persistence](admin-content-api.md#poi-category-persistence-v1-additive-extension); this extension leaves the original six operations unchanged.
 
-Contract prepared on 2026-10-23 for coordinated implementation in the private admin repository and public `Papidev/mira-explorer` repository. This document defines the interface; no endpoint is implemented by this change.
+Contract prepared on 2026-10-23 for coordinated implementation in the private admin repository and public `Papidev/mira-explorer` repository. This document defines the interface, which Mira Explorer now implements.
 
 Read with [the architecture](https://github.com/Papidev/mira-admin/blob/d7b058953812857031bba5eafe431f1ac59c907d/docs/admin-architecture.md), [storage design](https://github.com/Papidev/mira-admin/blob/d7b058953812857031bba5eafe431f1ac59c907d/docs/online-storage-design.md), and [published content contract](https://github.com/Papidev/mira-admin/blob/d7b058953812857031bba5eafe431f1ac59c907d/docs/published-content-contract.md).
 
@@ -83,11 +83,11 @@ A missing or removed POI returns `404`. A failed request does not mean `publicat
 
 Return `personId`, `wikidataId` and `profileVersion` for an existing profile, including profiles not exposed by visitor reads. A missing profile returns `404`. This supports explicit shared-Person updates; a Story save may create missing profiles but must not replace existing profiles implicitly.
 
-The current repository exposes visitor reads only. These three baseline reads are new server implementation work; do not derive them from visitor visibility or infer versions from public detail responses.
+These three baseline reads are separate from visitor reads; do not derive them from visitor visibility or infer versions from public detail responses.
 
 ## Writes
 
-Use the existing strict schemas in [postgresContent.ts](../src/server/content/postgresContent.ts) and [publishedContent.ts](../src/server/content/publishedContent.ts) as the initial field definitions, together with this contract. Export the currently internal Person write schema when implementing shared validators. Reject mismatched route and body identities before entering the repository transaction. Strict validation applies to nested objects too.
+Field definitions are the strict schemas in `@mira/shared`, used by [postgresContent.ts](../src/server/content/postgresContent.ts), together with this contract. Reject mismatched route and body identities before entering the repository transaction. Strict validation applies to nested objects too.
 
 | Route                     | JSON body                                                                                      | Repository operation |
 | ------------------------- | ---------------------------------------------------------------------------------------------- | -------------------- |

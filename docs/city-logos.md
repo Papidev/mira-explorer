@@ -10,6 +10,11 @@ Use the approved Rome Colosseum in `public/icons/cities/rome.svg` and its blue v
 - Keep clear space between openings, cornices, and contours. Simplify locally wherever thicker strokes collide instead of thinning the whole drawing.
 - At a narrow edge, use smaller openings or draw only the portion that fits. Keep these details solid; avoid fading strokes, gradients, and an internal divider that closes off the remaining space.
 
+## Files and sources
+
+- Save the SVG as `public/icons/cities/<city-slug>.svg`, with the canvas fitted to the landmark.
+- Use references whose license allows the intended reuse. Record the creator, source, and license in [`public/icons/SOURCES.md`](../public/icons/SOURCES.md), and distinguish visual inspiration from an adapted asset.
+
 ## Color and placement
 
 | Surface             | City logo color                                         |

@@ -1,6 +1,6 @@
 # Admin content API
 
-The public Next.js server implements [Admin content API v1](admin-write-api-contract.md) at `/api/admin/content/v1`. Local admin Node clients use a dedicated Bearer credential; there is no user login, browser credential or CORS integration. Successfully saving complete, valid content publishes its new version automatically; no separate approval or publish action is required. The Rome map and its detail APIs prefer online publications through `src/server/visitorContent`, with a [visitor cache](#visitor-cache) that saves clear. The map merges eligible local-only POIs; online identity and removal metadata keep duplicates and removed local copies out of the map. New requests observe a save within about 10 minutes. A matching online publication is authoritative: its failures or missing fields never select local content. The homepage retains its existing build-generated catalog. See [visitor content deployment](../README.md#visitor-content-deployment).
+The public Next.js server implements [Admin content API v1](admin-write-api-contract.md) at `/api/admin/content/v1`. Local admin Node clients use a dedicated Bearer credential; there is no user login, browser credential or CORS integration. Successfully saving complete, valid content publishes its new version automatically; no separate approval or publish action is required. The Rome map and its detail APIs prefer online publications through `src/server/visitorContent`, with a [visitor cache](#visitor-cache) that saves clear. The map merges eligible local-only POIs; online identity and removal metadata keep duplicates and removed local copies out of the map. New requests observe a save within about 10 minutes. A matching online publication is authoritative: its failures or missing fields never select local content. The homepage reads its cover and discoveries from the same online content. See [visitor content deployment](../README.md#visitor-content-deployment).
 
 ## Visitor cache
 
@@ -61,7 +61,7 @@ The streamed body limit is **4,000,000 bytes**, checked against both declared le
 
 Before implementation, the real private Rome catalog (1,260 POIs, complete Wikipedia metadata) measured **586,859 bytes** as a compact catalog write. The existing Colosseum Story, all its image candidates and all four available Person artifacts together measured **12,965 bytes**, excluding the operation envelope and required provenance not yet acquired by that pipeline. These legacy artifacts were measured only; they were not converted or submitted. The portable fixture supplies a complete schema-valid synthetic wire Story for transport validation. Future outbox producers must measure their actual immutable payloads before sending; legacy artifacts alone do not prove complete generation.
 
-## Verification and remaining operational gate
+## Verification
 
 Run:
 
@@ -75,19 +75,17 @@ The database test runner requires Docker, starts its own PostgreSQL 17 container
 
 `pnpm content:probe` runs only `BEGIN READ ONLY`, a health query and `COMMIT`, across ten fresh connection samples, ten pooled samples and a sample after the idle timeout. It checks transaction read-only state, uses the runtime verified TLS configuration, logs only sanitized results and exits unsuccessfully if any sample fails. It cannot reproduce Vercel suspension locally and does not establish write privileges or transaction correctness online.
 
-On 2026-10-24, the supplied Supabase dashboard was Healthy and confirmed the transaction endpoint. A local read-only probe using the existing operational credential with verified TLS succeeded on **4/10 fresh connections**, **9/10 pooled samples**, and **0/1 after-idle samples**. The first pooled sample failed; the next nine reused the successful connection. No online migration or content write was executed. This confirms that local connection reliability remains unresolved; endpoint selection and successful pooled reads alone do not close the issue. No experimental SSLRequest delay or disabled certificate verification is included.
+### Pre-deployment record, 2026-10-24
+
+This records the state before the first deployment, not the current one.
+
+On 2026-10-24, the supplied Supabase dashboard was Healthy and confirmed the transaction endpoint. A local read-only probe using the existing operational credential with verified TLS succeeded on **4/10 fresh connections**, **9/10 pooled samples**, and **0/1 after-idle samples**. The first pooled sample failed; the next nine reused the successful connection. No online migration or content write was executed. At that point local connection reliability was unresolved; endpoint selection and successful pooled reads alone do not close the issue. No experimental SSLRequest delay or disabled certificate verification is included.
 
 A separate successful read through the new repository baseline methods confirmed all 1,260 online Rome POIs, a non-null catalog revision, an unpublished active POI with explicit null publication, the unknown-city/missing-Person behavior, and an exact match of the existing migration checksum. It performed SELECTs only.
 
 Final local verification: **69 tests passed**, TypeScript passed, ESLint passed on changed source/scripts, and the production Next.js build passed. The build includes the new admin route and retains the existing visitor routes. Disposable test containers were removed. No browser smoke check was run.
 
-**Actual Vercel reliability remains unverified.** The new code has not been deployed, no runtime credentials were provisioned, and no live catalog/Story/Person write was performed. Deployment is explicitly outside this task. Before enabling production writes in a later authorized step:
-
-1. Align the private validators against the portable fixtures and configure the dedicated runtime login, token and CA.
-2. In the actual Vercel runtime/region, collect fresh, reused and after-idle read-only samples with this same configuration. Exercise authenticated baseline GETs across cold and warm instances; fail the gate if connection failures persist. Inspect Supabase and Vercel logs without exposing credentials.
-3. Test writes only against an explicitly isolated database/catalog, including unknown commit outcomes and identical retries. Do not run replacement operations against the live Rome catalog as a connectivity check.
-
-The original admin API slice included no visitor cutover, migration, live data change, deploy, or private-client/outbox integration. Visitor read integration is now documented in the README; the historical verification above is not a deployment confirmation.
+Vercel connection reliability had not been verified at that point. When checking it, collect fresh, reused and after-idle read-only samples in the actual runtime and region, and inspect Supabase and Vercel logs without exposing credentials. Test writes only against an isolated database or catalog; never run replacement operations against the live Rome catalog as a connectivity check.
 
 ## POI category persistence (v1 additive extension)
 
@@ -150,16 +148,18 @@ The transaction checks active POI/input revision first (also for retries), then 
 
 Definitions, replacement associations and operation acknowledgement metadata commit atomically. The POI row is locked; transaction-scoped table locks on categories and associations serialize definition checks/inserts, including absent IDs, against other writes. This deliberately favors simple correctness for the private admin over write throughput. Unrelated POIs' new definitions conservatively invalidate older baselines; clients must reconcile explicitly. Story-only writes do not invalidate a category baseline. Catalog removal deletes category associations and the last-operation record; a restored POI has a fresh input revision and an initial null category revision.
 
-Public map, previews, Story details and linked-POI reads already compose these associations through visitor views. Direct repository reads observe the committed state on their next query. Saving clears what changed from the shared visitor cache; each instance may return the previous snapshot for about 10 minutes, until it rechecks. A save response confirms persistence, not a refreshed visitor response. Unpublished POIs remain hidden until a valid Story is saved. The build-generated homepage catalog is unchanged.
+Public map, previews, Story details and linked-POI reads already compose these associations through visitor views. Direct repository reads observe the committed state on their next query. Saving clears what changed from the shared visitor cache; each instance may return the previous snapshot for about 10 minutes, until it rechecks. A save response confirms persistence, not a refreshed visitor response. Unpublished POIs remain hidden until a valid Story is saved.
 
 ### Schema prerequisite and private-client handoff
 
-The original `001-content.sql` fixture/checksum is unchanged. The additive schema file [`002-poi-category-writes.sql`](../src/server/content/schema/002-poi-category-writes.sql) creates only `content.poi_category_writes` and grants the existing writer role access. It has no data backfill, no runtime migration runner and no reader grant. An absent row means the initial null revision. It is a separately reviewed schema prerequisite; **nothing in this task applies it online**. Do not rerun `001-content.sql` online.
+This section keeps the original rollout order and client checklist.
+
+The original `001-content.sql` fixture/checksum is unchanged. The additive schema file [`002-poi-category-writes.sql`](../src/server/content/schema/002-poi-category-writes.sql) creates only `content.poi_category_writes` and grants the existing writer role access. It has no data backfill, no runtime migration runner and no reader grant. An absent row means the initial null revision. It is a separately reviewed schema prerequisite. Do not rerun `001-content.sql` online.
 
 Deployment order:
 
 1. In an authorized operational step, apply the additive schema once using the schema owner and the established schema-change tracking procedure. Confirm the runtime writer has the new table privileges. Existing server versions continue to work with the extra table.
-2. Deploy this public server and verify authenticated category-baseline reads, including an unpublished POI. Verify write/retry/conflict behavior against isolated data before enabling live writes. The existing runtime reliability gate above still applies.
+2. Deploy this public server and verify authenticated category-baseline reads, including an unpublished POI. Verify write/retry/conflict behavior against isolated data before enabling live writes.
 3. Deploy/enable the private Node client only after the new endpoints are available. A 404/405 from an older server is an unavailable capability, never a successful save or permission to fall back to Story writes. Rolling back the client/server can leave the additive table in place.
 
 Private repository implementation checklist:
@@ -171,7 +171,7 @@ Private repository implementation checklist:
 5. On `saved`/`already-saved`, verify the response revision matches and mark that operation acknowledged. On timeout, disconnect, non-JSON infrastructure response or uncertain outcome, retain and resend the exact payload/UUID. An unresolved earlier operation for the same POI must be reconciled before sending a newer one. On `conflict`/`obsolete`, preserve the result and require reconciliation; never silently replace expected versions. Startup/manual retry must not rerun classification or generation. Synchronize any required catalog creation before category saves; category and Story saves otherwise remain independent.
 6. Add MSW client tests for both success statuses, response-revision mismatch, unknown commit followed by identical retry, conflict/obsolete retention, unavailable endpoints and stale local input fingerprints. Share valid/invalid payload cases with the public tests before enabling the client. The global categories panel (rename/reparent/delete/mappings/bulk changes) remains separate work; future global writers must participate in category concurrency/revision handling rather than modifying assignments behind a current retry acknowledgement.
 
-Local server tests exercise unpublished saves, public reads/cache clearing, non-category content preservation, strict request identities, duplicates/missing references/cycles, rollback after a late database failure, concurrent retries/competing operations, shared-definition conflicts, removed/restored POIs and writer permissions. The database tests load both schema files only in a disposable loopback database.
+Local server tests exercise unpublished saves, public reads/cache clearing, non-category content preservation, strict request identities, duplicates/missing references/cycles, rollback after a late database failure, concurrent retries/competing operations, shared-definition conflicts, removed/restored POIs and writer permissions. The database tests load the fixture and every file in `src/server/content/schema/` only in a disposable loopback database.
 
 ## Authoritative category catalog
 
