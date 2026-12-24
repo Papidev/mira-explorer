@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.1
+
+### Patch Changes
+
+- The published icon credits list only sources and licenses, without internal drawing guidelines.
+
 ## 0.33.0
 
 ### Minor Changes
