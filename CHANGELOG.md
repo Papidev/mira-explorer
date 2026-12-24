@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.5
+
+### Patch Changes
+
+- Categories moved to the top level in the online catalog now appear there in the map filters instead of staying under their old group.
+
 ## 0.32.4
 
 ### Patch Changes

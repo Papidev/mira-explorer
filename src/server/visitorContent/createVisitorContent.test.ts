@@ -100,6 +100,17 @@ describe("Visitor Content map", () => {
     ]);
   });
 
+  it("shows a category moved online to the top level there, not under its old local parent", async () => {
+    const map = await mapOf({
+      ...online,
+      categoryDefinitions: [...online.categoryDefinitions, { id: "castle", name: "Castles" }],
+    });
+    expect(map.categoryDefinitions).toEqual([
+      { id: "architecture", name: "Online architecture" },
+      { id: "castle", name: "Castles" },
+    ]);
+  });
+
   it("does not resurrect a confirmed online removal from local content", async () => {
     const map = await mapOf({
       ...online,

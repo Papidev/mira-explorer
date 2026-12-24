@@ -161,8 +161,13 @@ export const createVisitorContent = ({
     const categories = new Map(
       local.getCategoryDefinitions().map((category) => [category.id, category]),
     );
+    // An online category without a parent is top level, whatever the local catalog says.
     for (const category of visitorCity.categoryDefinitions)
-      categories.set(category.id, { ...categories.get(category.id), ...category });
+      categories.set(category.id, {
+        ...categories.get(category.id),
+        parent: undefined,
+        ...category,
+      });
     const pois = [...visitorCity.pois, ...localPois];
     return {
       status: "found" as const,
