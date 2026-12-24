@@ -27,8 +27,8 @@ export const categoryMarkerColors = [
   {
     category: "Public Spaces",
     icon: "/icons/categories/public.svg",
-    marker: "#e11d48",
-    pinClass: "text-rose-600",
+    marker: "#d6249f",
+    pinClass: "text-[#d6249f]",
   },
   {
     category: "sport",
