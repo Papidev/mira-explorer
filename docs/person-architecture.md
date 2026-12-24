@@ -1,6 +1,6 @@
 # Person Architecture
 
-Explorer reads published People from Supabase and keeps the versioned Person format below for the legacy catalog. The generation and resolution sections describe the legacy workflow. Current editorial behavior is documented in [Mira Admin](https://github.com/Papidev/mira-admin).
+Explorer reads published People from Supabase and keeps the versioned Person format below for the example content. The generation and resolution sections describe the legacy workflow. Current editorial behavior is documented in [Mira Admin](https://github.com/Papidev/mira-admin).
 
 ## Identity and storage
 

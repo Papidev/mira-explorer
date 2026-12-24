@@ -44,8 +44,7 @@ export const createOnlineVisitorReads = (
       name: "map",
       deployment,
       getShared,
-      labels: ({ pois, removedPois }) =>
-        pois.length || removedPois?.length ? [visitorLabels.map] : undefined,
+      labels: ({ pois }) => (pois.length ? [visitorLabels.map] : undefined),
     }),
     // One entry per Story, whatever the case of the UUID in the URL.
     getStory: (id: string) => getStory(id.toLowerCase()),

@@ -32,9 +32,7 @@ export const createPostgresVisitorReads = (pool: Pool) => ({
           CROSS JOIN LATERAL jsonb_array_elements(s.response #> '{story,relatedPeople}') person
           WHERE s.city = $1),
         'categoryDefinitions', COALESCE((SELECT jsonb_agg(response ORDER BY id)
-          FROM content.visitor_categories), '[]'::jsonb),
-        'removedPois', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', id, 'wikidataId', wikidata_id) ORDER BY id)
-          FROM content.pois WHERE city = $1 AND removed_at IS NOT NULL), '[]'::jsonb))`,
+          FROM content.visitor_categories), '[]'::jsonb))`,
       [publishedPoiSummarySchema.shape.city.parse(city)],
     );
     return publishedCityPreviewSchema.parse({

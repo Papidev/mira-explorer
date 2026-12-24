@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { PoiCategory } from "@/types/PoiCategory";
 
-// Saved POI Categories for local-only POIs. Online recalculation lives in content/categoryInterpretation.
+// Saved POI Categories for example POIs. Online recalculation lives in content/categoryInterpretation.
 export const readPoiCategories = (
   city: string,
   dataDirectory = path.join(process.cwd(), "data"),
