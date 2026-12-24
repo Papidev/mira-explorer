@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.4
+
+### Patch Changes
+
+- The "In progress" notice now links to the project on GitHub and credits its author, Papidev.
+
 ## 0.33.3
 
 ### Patch Changes
