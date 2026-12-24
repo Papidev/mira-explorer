@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.4
+
+### Patch Changes
+
+- Archaeological sites have their own brown trowel marker on the map instead of sharing the one for other places.
+
 ## 0.32.3
 
 ### Patch Changes

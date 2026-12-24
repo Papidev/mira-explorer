@@ -43,6 +43,12 @@ export const categoryMarkerColors = [
     pinClass: "text-lime-600",
   },
   {
+    category: "Archaeological Site",
+    icon: "/icons/categories/archaeology.svg",
+    marker: "#92400e",
+    pinClass: "text-amber-800",
+  },
+  {
     category: "Other places",
     icon: "/icons/categories/other.svg",
     marker: "#3FB1CE",

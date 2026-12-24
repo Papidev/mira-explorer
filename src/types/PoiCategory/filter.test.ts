@@ -101,6 +101,13 @@ describe("categoryFilter", () => {
     expect(filterOf(["Arts & Culture", "Museum", "Cathedral"]).selectedCount).toBe(2);
   });
 
+  it("gives archaeological sites their own color, after the more specific groups", () => {
+    const { markerColor } = filterOf(null);
+    expect(markerColor(poi("catacombs", ["Archaeological Site"]))).toBe("#92400e");
+    expect(markerColor(poi("road", ["Archaeological Site", "Guild"]))).toBe("#92400e");
+    expect(markerColor(poi("tomb", ["Archaeological Site", "Mausoleum"]))).toBe("#8b5cf6");
+  });
+
   it("colors a marker by its first matching group, preferring a selected group", () => {
     const castleMuseum = pois[4];
     expect(filterOf(null).markerColor(castleMuseum)).toBe("#10b981");
