@@ -26,7 +26,8 @@ export const Search = ({
     // Tried on the Rome catalog: tolerates "fontna" for "Fontana" without "cafe" matching "Caseggiato".
     threshold: 0.2,
   })
-    .search(query.trim())
+    // One letter matches hundreds of places, and drawing them all makes typing lag.
+    .search(query.trim(), { limit: 10 })
     .map(({ item }) => item);
 
   return (

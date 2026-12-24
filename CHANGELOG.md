@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.6
+
+### Patch Changes
+
+- Typing in the Rome map search no longer lags: it now shows only the 10 best matches.
+
 ## 0.33.5
 
 ### Patch Changes
