@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No environment variables are needed to install, start, or build the app. Without the content database, though, the homepage hides its cover and discoveries, and `/rome` says that places are temporarily unavailable: see [What this repository leaves out](#what-this-repository-leaves-out).
+Open [http://localhost:3000](http://localhost:3000). No environment variables are needed to install, start, or build the app. Without the content database, `pnpm dev` shows the 180 example places in `data/`, with their Stories and People, and the homepage hides its cover, discoveries, and totals. A production build (`pnpm start`) always needs the database for places. See [What this repository leaves out](#what-this-repository-leaves-out).
 
 Installation activates Husky: staged files are formatted with Prettier and staged JS/TS checked/fixed with ESLint. Select checks according to [Testing & Verification](AGENTS.md#testing--verification).
 
@@ -45,7 +45,7 @@ The app's source and the versioned content under `data/` are public. These parts
 
 | Not included       | What it means for a clone                                                                                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Content database   | Holds the online publications. The map needs it even for the places in `data/`, because it must know which ones were replaced or removed online. There is no public copy or seed yet.                                                               |
+| Content database   | Holds the online publications. There is no public copy, so `pnpm dev` shows only the example places in `data/`. A production build reports places as unavailable, because it must know which ones were replaced or removed online.                  |
 | Mira Admin         | The private `Papidev/mira-admin` repository, where content is generated, reviewed, and saved. It also manages the local database copy. Links to it, and to the shared Mira Project board, return 404 without access. Explorer never needs its code. |
 | Tailwind Plus      | Paid source, kept in the gitignored `.tailwind-plus/` as a design reference. The app never imports it, so nothing breaks without it. See [Tailwind Plus / Catalyst](#tailwind-plus--catalyst).                                                      |
 | Environment files  | `.env*` files hold credentials and are never committed. See [server configuration](docs/admin-content-api.md#server-configuration) for the variables.                                                                                               |
@@ -150,7 +150,7 @@ The map, each Story and each Person stay in Vercel Runtime Cache until a content
 
 **To reset the cache, redeploy.** This is required after SQL, migrations, or any write that did not go through that deployment environment's content API: preview and production caches are separate, and a local Explorer cannot clear either. Without `VERCEL_DEPLOYMENT_ID`, as in local development, nothing is shared and instances read the database again after 10 minutes.
 
-Browser API responses use `Cache-Control: no-store`. Database failures never select a local replacement: the map reports unavailable if it cannot establish online publication/removal state, and detail APIs return 503. Missing resources return 404. To limit database egress, large reads ask PostgreSQL for digests of their content and download only the parts missing from instance memory and Vercel Runtime Cache; Admin reads always check the database, and map reads do when the cache has no entry. Map and detail requests can straddle publication updates; the detail remains authoritative.
+Browser API responses use `Cache-Control: no-store`. Failures of a configured database never select a local replacement: the map reports unavailable if it cannot establish online publication/removal state, and detail APIs return 503. Missing resources return 404. To limit database egress, large reads ask PostgreSQL for digests of their content and download only the parts missing from instance memory and Vercel Runtime Cache; Admin reads always check the database, and map reads do when the cache has no entry. Map and detail requests can straddle publication updates; the detail remains authoritative.
 
 Deploy through Vercel's GitHub integration with production branch `main`. Branch pushes create previews; `main` updates deploy production. Previews read published content through the read-only visitor login: Vercel gives them only `CONTENT_DATABASE_READER_URL` and `CONTENT_DATABASE_CA`, never the writer login or `CONTENT_API_TOKEN`, so their content API answers 503. Online saves become visible within about 10 minutes without rebuilding; local-only content needs a new deployment. The app never runs migrations, deletions or cleanups. A deployment rollback restores the earlier visitor read behavior without changing online content.
 

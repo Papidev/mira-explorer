@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.5
+
+### Patch Changes
+
+- People who run the project from a fresh clone, without the content database, now see its example places on the Rome map.
+
 ## 0.33.4
 
 ### Patch Changes

@@ -2,11 +2,11 @@ import { connection } from "next/server";
 import { RomeCta } from "@/app/components/ui/RomeCta";
 import { visitorContent } from "@/server/visitorContent";
 
-// Same online counts as the Rome map header. Hidden when the online read fails.
+// Same online counts as the Rome map header. Hidden when the online read fails or nothing is online.
 export const HomeNumbers = async () => {
   await connection();
   const map = await visitorContent.map("rome");
-  if (map.status !== "found") return null;
+  if (map.status !== "found" || !map.publishedCounts.places) return null;
 
   return (
     <section
