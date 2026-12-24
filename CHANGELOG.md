@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.32.7
+
+### Patch Changes
+
+- Top-level categories without subcategories, such as archaeological sites, now look like the other groups in the map filters.
+
 ## 0.32.6
 
 ### Patch Changes
