@@ -10,11 +10,11 @@ const [base = "http://localhost:3000", out = join(tmpdir(), "mira-map-retina")] 
   process.argv.slice(2);
 const CHROME =
   process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-// Framing approved in v0.23: Castel Sant'Angelo upper left, the historic center to the south.
-const VIEW = { center: [12.4822, 41.8993], zoom: 14.15 };
+// Close enough that single markers outnumber count bubbles, with Castel Sant'Angelo upper left.
+const VIEW = { center: [12.4755, 41.8999], zoom: 15 };
 const NEUTRAL_POINTER = { x: 1000, y: 60 }; // header text, clear of markers and controls
 // A standalone marker (not in a count bubble) whose preview fits inside the visible map.
-const PREVIEW = { name: "Sant'Andrea al Quirinale", lng: 12.4893546, lat: 41.9006805 };
+const PREVIEW = { name: "Temple of Hadrian", lng: 12.4794281, lat: 41.8997377 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = mkdtempSync(join(tmpdir(), "mira-capture-"));
@@ -90,7 +90,10 @@ try {
           }
     throw new Error("Map adapter not found");
   })()`);
-  await waitFor("zoom 14.15", `document.querySelector(".map-zoom-value")?.value === "14.15"`);
+  await waitFor(
+    "the zoom",
+    `document.querySelector(".map-zoom-value")?.value === "${VIEW.zoom.toFixed(2)}"`,
+  );
   await sleep(1500); // easeTo settles, tiles render
 
   await evaluate(`document.querySelector("nextjs-portal")?.remove()`);
@@ -124,7 +127,7 @@ try {
   const state = await evaluate(`({
     zoom: document.querySelector(".map-zoom-value").value,
     uncheckedCategories: [...document.querySelectorAll("input[type=checkbox]")].filter((c) => !c.checked).length,
-    drawer: [...document.querySelectorAll("h2")].some((h) => h.textContent === "Castel Sant'Angelo"),
+    drawer: [...document.querySelectorAll("h1")].some((h) => h.textContent === "Castel Sant'Angelo"),
   })`);
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(`${out}.png`, Buffer.from(data, "base64"));

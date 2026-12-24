@@ -4,7 +4,7 @@ Next.js 16 + React 19 visit companion for history, art, and culture. The map hel
 
 **[www.explorewithmira.app](https://www.explorewithmira.app/)** — an interactive map of Rome: pick a place, read its short Story, meet the people behind it, and follow links to Wikipedia to go deeper.
 
-![Mira's Rome map with a place preview and its Story open](public/rome-map-showcase-v0-28-sant-andrea.webp)
+![Mira's Rome map with a place preview and its Story open](public/rome-map-showcase-v0-33-temple-of-hadrian.webp)
 
 **Stack:** Next.js 16, React 19, TypeScript, Tailwind CSS, MapLibre GL with OpenFreeMap tiles, PostgreSQL (Supabase), Vercel. Content is written and reviewed in [Mira Admin](https://github.com/Papidev/mira-admin); shared API schemas live in [mira-shared](https://github.com/Papidev/mira-shared).
 
