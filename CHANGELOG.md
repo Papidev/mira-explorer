@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.10
+
+### Patch Changes
+
+- Label the example places on the Rome map when running without a database.
+
 ## 0.33.9
 
 ### Patch Changes

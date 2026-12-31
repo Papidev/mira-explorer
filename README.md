@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). No environment variables are needed to install, start, or build the app. Without the content database, `pnpm dev` shows the 180 example places in `data/`, with their Stories and People, and the homepage hides its cover, discoveries, and totals. A production build (`pnpm start`) always needs the database for places. See [What this repository leaves out](#what-this-repository-leaves-out).
+Open [http://localhost:3000](http://localhost:3000). No environment variables are needed to install, start, or build the app. Without the content database, `pnpm dev` shows the 180 example places in `data/`, with their Stories and People, the Rome header labels them as examples, and the homepage hides its cover, discoveries, and totals. A production build (`pnpm start`) always needs the database for places. See [What this repository leaves out](#what-this-repository-leaves-out).
 
 Installation activates Husky: staged files are formatted with Prettier and staged JS/TS checked/fixed with ESLint. Select checks according to [Testing & Verification](AGENTS.md#testing--verification).
 

@@ -67,6 +67,7 @@ describe("Rome map arrival", () => {
 
     expect(screen.getByText("place").parentElement?.textContent?.trim()).toBe("1 place");
     expect(screen.getByText("people").parentElement?.textContent?.trim()).toBe("2 people");
+    expect(screen.queryByText("Example places")).toBeNull();
   });
 
   it("lists the city's POIs without their previews", async () => {

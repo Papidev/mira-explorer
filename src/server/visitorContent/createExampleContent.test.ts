@@ -48,11 +48,12 @@ const content = createExampleContent(
 );
 
 describe("example content", () => {
-  it("shows the example places without totals", async () => {
+  it("shows the example places, marked as such, without totals", async () => {
     const map = await content.map("rome");
     expect(map.pois).toMatchObject([{ id: "colosseum", slug: "colosseum" }]);
     expect(map.findLinkedPoi("colosseum")?.id).toBe("colosseum");
     expect(map.publishedCounts).toEqual({ places: 0, people: 0 });
+    expect(map.isExample).toBe(true);
     expect((await content.map("paris")).pois).toEqual([]);
   });
 

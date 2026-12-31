@@ -14,11 +14,13 @@ import { CityTitle } from "./CityTitle";
 // screen.
 type Props = {
   counts?: { places: number; people: number };
+  /** The map shows the repository's example places, as in a clone without a database. */
+  isExample?: boolean;
   /** The page opens on a place or Person, whose name is then the page's h1. */
   detailsOpen?: boolean;
 };
 
-export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
+export const RomeHeader = ({ counts, isExample = false, detailsOpen = false }: Props) => (
   <header className="bg-atlas max-sm:border-brand relative isolate overflow-hidden border-b border-white/15 text-white max-sm:border-b-2">
     <div
       aria-hidden="true"
@@ -87,6 +89,11 @@ export const RomeHeader = ({ counts, detailsOpen = false }: Props) => (
             </div>
           </div>
         </div>
+        {isExample && (
+          <p className="bg-brand ml-auto hidden shrink-0 rounded-md px-3 py-1.5 text-sm/5 text-black sm:block">
+            <strong className="font-semibold">Example places</strong> · no database connected
+          </p>
+        )}
         {counts && (
           <div className="ml-auto hidden shrink-0 items-baseline gap-3 rounded-md bg-white/10 px-3 py-1.5 text-sm/5 tabular-nums sm:flex">
             <span className="flex items-baseline gap-1.5">

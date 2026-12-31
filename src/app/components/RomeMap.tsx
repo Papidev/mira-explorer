@@ -43,6 +43,7 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
       <RomeHeader
         // Without online publications, such as in a clone, the totals would read zero.
         counts={publishedCounts.places ? publishedCounts : undefined}
+        isExample={map.isExample}
         detailsOpen={Boolean(initialSelectedPoi ?? initialPersonSlug)}
       />
       {pois.length ? (
