@@ -26,7 +26,8 @@ const content = createExampleContent(
         poi: {
           id: "colosseum",
           name: "Colosseum",
-          city: "rome",
+          // Versioned places can carry a display name instead of the catalog's city ID.
+          city: "Roma",
           coordinates: { lat: 41.89, lng: 12.49 },
           mainImageUrl: image.thumbnailUrl,
         },
