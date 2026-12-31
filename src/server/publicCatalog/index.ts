@@ -12,6 +12,8 @@ export const createPublicCatalog = (readCatalog: () => PublicCatalog) => ({
     return city === catalog.city
       ? catalog.pois.map(({ poi, storyContent }) => ({
           ...poi,
+          // Some versioned places say "Roma" or "Città del Vaticano"; the app compares city IDs.
+          city,
           slug: poi.id,
           name: getPoiDisplayName(poi.name, storyContent.wikipediaSources),
         }))
