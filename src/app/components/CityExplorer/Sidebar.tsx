@@ -11,10 +11,12 @@ import { DrawerCloseButton } from "@/app/components/ui/DrawerCloseButton";
 import { CategoryGroup } from "./CategoryGroup";
 import { PoiRow } from "./PoiRow";
 import { Search } from "./Search";
+import type { PoisStatus } from ".";
 
 export const Sidebar = ({
   categoryDefinitions = DEFAULT_POI_CATEGORY_DEFINITIONS,
   pois,
+  poisStatus,
   visiblePois,
   filter,
   selectedPoiId,
@@ -27,6 +29,7 @@ export const Sidebar = ({
 }: {
   categoryDefinitions?: PoiCategoryDefinition[];
   pois: Poi[];
+  poisStatus: PoisStatus;
   visiblePois: Poi[];
   filter: CategoryFilter;
   selectedPoiId: string | null;
@@ -59,10 +62,19 @@ export const Sidebar = ({
       </div>
       {onSearchPoi && (
         <div className="shrink-0 px-4 pt-3 pb-2">
-          <Search pois={pois} onSelect={onSearchPoi} />
+          <Search pois={pois} poisStatus={poisStatus} onSelect={onSearchPoi} />
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
+      {poisStatus !== "ready" && (
+        <p role="status" className="text-ink-muted px-5 pt-2 text-sm">
+          {poisStatus === "loading" ? "Loading places…" : "Places could not be loaded."}
+        </p>
+      )}
+      {/* Categories and their counts need every place, not just the open one. */}
+      <div
+        hidden={poisStatus !== "ready"}
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4"
+      >
         <fieldset className="border-line bg-surface space-y-2 rounded-xl border px-3 py-1">
           <legend className="sr-only">Category filters</legend>
           <div className="relative flex items-center gap-2">

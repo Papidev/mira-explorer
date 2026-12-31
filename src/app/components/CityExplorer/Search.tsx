@@ -3,14 +3,17 @@ import { Combobox, ComboboxInput, ComboboxOption, ComboboxOptions, Label } from 
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import Fuse from "fuse.js";
 import type { Poi } from "@/types/Poi";
+import type { PoisStatus } from ".";
 
 /** `floating` is the phone search bar over the map, like a map app's; `panel` sits in the filters. */
 export const Search = ({
   pois,
+  poisStatus,
   onSelect,
   variant = "panel",
 }: {
   pois: Poi[];
+  poisStatus: PoisStatus;
   onSelect: (poi: Poi) => void;
   variant?: "panel" | "floating";
 }) => {
@@ -61,7 +64,15 @@ export const Search = ({
         className="border-line bg-surface z-50 max-h-72 w-(--input-width) overflow-y-auto rounded-lg border p-1 shadow-lg [--anchor-gap:0.25rem] empty:invisible"
       >
         {query.trim() && !matches.length && (
-          <p className="text-ink-subtle px-3 py-3 text-sm">No places match your search.</p>
+          <p className="text-ink-subtle px-3 py-3 text-sm">
+            {
+              {
+                loading: "Loading places…",
+                failed: "Places could not be loaded.",
+                ready: "No places match your search.",
+              }[poisStatus]
+            }
+          </p>
         )}
         {matches.map((poi) => (
           <ComboboxOption

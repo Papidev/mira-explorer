@@ -36,6 +36,7 @@ vi.mock("@/server/visitorContent", async () => {
     }),
   };
 });
+import { GET } from "@/app/api/pois/[city]/route";
 import { RomeMap } from "./RomeMap";
 
 describe("Rome map arrival", () => {
@@ -44,7 +45,7 @@ describe("Rome map arrival", () => {
     expect(map.props.children[1].props).toMatchObject({
       coordinates: [12.4823, 41.8933],
       initialZoom: 15,
-      initialSelectedPoiId: null,
+      initialPoi: undefined,
     });
   });
 
@@ -54,23 +55,28 @@ describe("Rome map arrival", () => {
       const map = await RomeMap(query);
       expect(map.props.children[1].props).toMatchObject(
         query.initialPoiSlug === "missing-place"
-          ? { coordinates: [12.4823, 41.8933], initialSelectedPoiId: null }
-          : { coordinates: [12.6, 41.8], initialSelectedPoiId: "peripheral-place" },
+          ? { coordinates: [12.4823, 41.8933], initialPoi: undefined }
+          : { coordinates: [12.6, 41.8], initialPoi: { id: "peripheral-place" } },
       );
     },
   );
 
-  it("shows the totals and leaves previews out of the page", async () => {
+  it("shows the totals", async () => {
     const map = await RomeMap();
     render(map.props.children[0]);
 
     expect(screen.getByText("place").parentElement?.textContent?.trim()).toBe("1 place");
     expect(screen.getByText("people").parentElement?.textContent?.trim()).toBe("2 people");
-    expect(map.props.children[1].props.pois).toHaveLength(1);
-    // Previews load after the map, so they stay out of the page's HTML.
-    for (const poi of map.props.children[1].props.pois) {
-      expect(poi).not.toHaveProperty("previewDescription");
-      expect(poi).not.toHaveProperty("mainImageUrl");
-    }
+  });
+
+  it("lists the city's POIs without their previews", async () => {
+    const response = await GET(new Request("http://localhost/api/pois/rome"), {
+      params: Promise.resolve({ city: "rome" }),
+    });
+    const { pois } = await response.json();
+
+    expect(pois).toMatchObject([{ id: "peripheral-place", coordinates: { lng: 12.6, lat: 41.8 } }]);
+    // Previews load after the map, so they stay out of the list.
+    expect(pois[0]).not.toHaveProperty("previewDescription");
   });
 });
