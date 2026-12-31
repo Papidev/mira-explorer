@@ -1,6 +1,7 @@
 import { connection } from "next/server";
+import { preload } from "react-dom";
 import { visitorContent } from "@/server/visitorContent";
-import { CityExplorer } from "@/app/components/CityExplorer";
+import { CityMap } from "@/app/components/CityMap";
 import { RomeHeader } from "@/app/rome/RomeHeader";
 
 type Props = {
@@ -34,6 +35,9 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
         )
     : null;
 
+  // The list starts downloading with the page instead of waiting for its scripts.
+  preload("/api/pois/rome", { as: "fetch", crossOrigin: "anonymous" });
+
   return (
     <>
       <RomeHeader
@@ -43,16 +47,13 @@ export const RomeMap = async ({ initialPoiSlug, initialPersonSlug }: Props = {})
         detailsOpen={Boolean(initialSelectedPoi ?? initialPersonSlug)}
       />
       {pois.length ? (
-        <CityExplorer
+        <CityMap
           citySlug="rome"
           cityName="Rome"
           categoryDefinitions={categoryDefinitions}
           coordinates={coordinates}
           initialZoom={15}
-          initialSelectedPoiId={initialSelectedPoi?.id ?? null}
-          // Previews load after the map is drawn, which keeps them out of the page's HTML.
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          pois={pois.map(({ previewDescription, shortDescription, mainImageUrl, ...poi }) => poi)}
+          initialPoi={initialSelectedPoi}
           initialPersonSlug={initialPersonSlug}
           initialStory={initialStory}
         />

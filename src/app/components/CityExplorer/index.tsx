@@ -24,6 +24,8 @@ const DETAILS_MAX_SHARE = 0.45;
 /** Least share of the screen width the map keeps beside the filters and an open place. */
 const MAP_MIN_SHARE = 0.4;
 
+export type PoisStatus = "loading" | "failed" | "ready";
+
 type Props = {
   citySlug: string;
   cityName: string;
@@ -32,6 +34,9 @@ type Props = {
   initialSelectedPoiId?: string | null;
   initialPersonSlug?: string | null;
   pois: Poi[];
+  /** Until `ready`, `pois` holds at most the POI the page opened on. */
+  poisStatus?: PoisStatus;
+  onRetryPois?: () => void;
   categoryDefinitions?: PoiCategoryDefinition[];
   initialStory?: InitialStory | null;
 };
@@ -44,6 +49,8 @@ export const CityExplorer = ({
   initialSelectedPoiId = null,
   initialPersonSlug = null,
   pois: catalogPois,
+  poisStatus = "ready",
+  onRetryPois,
   categoryDefinitions = DEFAULT_POI_CATEGORY_DEFINITIONS,
   initialStory,
 }: Props) => {
@@ -78,6 +85,7 @@ export const CityExplorer = ({
     initialSelectedPoiId,
     pois,
     initialPersonSlug,
+    poisStatus === "ready",
   );
   const { filter, selectedPoi, searchExcluded, markers, selectCategories, markSearched } =
     useCategoryFilter(categoryDefinitions, pois, selectedPoiId, selectPoi);
@@ -132,6 +140,7 @@ export const CityExplorer = ({
         <Sidebar
           categoryDefinitions={filter.definitions}
           pois={pois}
+          poisStatus={poisStatus}
           visiblePois={poisListed ? visiblePois : []}
           filter={filter}
           selectedPoiId={selectedPoiId}
@@ -159,7 +168,22 @@ export const CityExplorer = ({
         {detailsAsSheet && (
           // Phones search from a bar over the map; the details sheet and filters cover it.
           <div className="absolute inset-x-2 top-2 z-10">
-            <Search variant="floating" pois={pois} onSelect={searchPoi} />
+            <Search variant="floating" pois={pois} poisStatus={poisStatus} onSelect={searchPoi} />
+          </div>
+        )}
+        {poisStatus === "failed" && (
+          <div
+            role="alert"
+            className="border-line bg-surface text-ink absolute top-16 left-1/2 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-2 text-sm shadow-md"
+          >
+            Places could not be loaded.
+            <button
+              type="button"
+              onClick={onRetryPois}
+              className="border-line-strong hover:bg-canvas focus-visible:outline-focus cursor-pointer rounded-full border px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Retry
+            </button>
           </div>
         )}
         <Map
