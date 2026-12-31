@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { personSchema, type Person } from "./types";
 
-// Reads the saved local People used by local-only Stories. Mira Admin owns Person generation.
+// Reads the example People used by example Stories. Mira Admin owns Person generation.
 export const createFilesystemPersonRepository = (rootPath = process.cwd()) => {
   const peoplePath = path.join(rootPath, "data", "people");
 

@@ -2287,9 +2287,6 @@ describe.skipIf(!process.env.HISTORICAL_EXPLORER_TEST_DATABASE_URL)(
         pois: [],
         peopleCount: 0,
       });
-      expect((await visitorReads.getCityPreviews("rome")).removedPois).toEqual([
-        { id: write.detail.id, wikidataId: "Q10285" },
-      ]);
       expect(await visitorReads.getStory(write.detail.id)).toBeUndefined();
       expect(await visitorReads.getPerson("vespasian")).toBeUndefined();
     });

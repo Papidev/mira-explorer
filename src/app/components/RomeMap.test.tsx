@@ -4,10 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("maplibre-gl", () => ({ setWorkerUrl: () => {} }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
-// The real merge runs over a faked online read and the mocked local catalog.
+// The real content rules run over a faked online read.
 vi.mock("@/server/visitorContent", async () => {
   const { createVisitorContent } = await import("@/server/visitorContent/createVisitorContent");
-  const { publicCatalog } = await import("@/server/publicCatalog");
   const online = {
     getCity: async () => ({
       city: "rome",
@@ -29,31 +28,14 @@ vi.mock("@/server/visitorContent", async () => {
   };
   return {
     visitorContent: createVisitorContent({
-      online: {
-        ...online,
-        getPeople: async () => [],
-        getStory: async () => null,
-        getPerson: async () => null,
-        getPersonBySlug: async () => null,
-      },
-      local: publicCatalog,
+      ...online,
+      getPeople: async () => [],
+      getStory: async () => null,
+      getPerson: async () => null,
+      getPersonBySlug: async () => null,
     }),
   };
 });
-vi.mock("@/server/publicCatalog", () => ({
-  publicCatalog: {
-    getPois: () => [
-      {
-        id: "local-place",
-        city: "rome",
-        name: "Local place",
-        coordinates: { lng: 12.5, lat: 41.9 },
-      },
-    ],
-    getCategoryDefinitions: () => [],
-  },
-}));
-
 import { RomeMap } from "./RomeMap";
 
 describe("Rome map arrival", () => {
@@ -78,13 +60,13 @@ describe("Rome map arrival", () => {
     },
   );
 
-  it("shows the online totals even when the map includes a local place", async () => {
+  it("shows the totals and leaves previews out of the page", async () => {
     const map = await RomeMap();
     render(map.props.children[0]);
 
     expect(screen.getByText("place").parentElement?.textContent?.trim()).toBe("1 place");
     expect(screen.getByText("people").parentElement?.textContent?.trim()).toBe("2 people");
-    expect(map.props.children[1].props.pois).toHaveLength(2);
+    expect(map.props.children[1].props.pois).toHaveLength(1);
     // Previews load after the map, so they stay out of the page's HTML.
     for (const poi of map.props.children[1].props.pois) {
       expect(poi).not.toHaveProperty("previewDescription");

@@ -1411,8 +1411,8 @@ describe("visitor place search", () => {
     },
   );
 
-  it("replaces a renamed place link with its canonical slug and preserves other URL parts", async () => {
-    window.history.replaceState(null, "", "/rome/old-local-id?source=share#map");
+  it("replaces a place ID link with its canonical slug and preserves other URL parts", async () => {
+    window.history.replaceState(null, "", "/rome/online-id?source=share#map");
     const historyLength = window.history.length;
     render(
       <CityExplorer
@@ -1421,7 +1421,6 @@ describe("visitor place search", () => {
         coordinates={[12.5, 41.9]}
         initialZoom={15}
         pois={[{ ...pois[1], id: "online-id", slug: "colosseum" }]}
-        aliases={{ "old-local-id": "online-id" }}
       />,
     );
     expect(await screen.findByRole("heading", { name: "A Museum" })).toBeInTheDocument();

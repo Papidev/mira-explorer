@@ -1,6 +1,6 @@
 import type { PublishedCityPreview, PublishedPerson, PublishedPoiDetail } from "@mira/shared";
 import type { Poi } from "@/types/Poi";
-import type { PoiCategoryDefinition } from "@/types/PoiCategory";
+import { POI_SUBCATEGORIES, type PoiCategoryDefinition } from "@/types/PoiCategory";
 import type { PublicPerson } from "@/server/person/types";
 import { toPublicStoryContent } from "@/server/storyWorkflow/storyContent";
 import { toWikipediaSources } from "@/server/wikipediaSources";
@@ -19,10 +19,15 @@ export const toVisitorCity = (city: PublishedCityPreview) => ({
     ...(mainImage ? { mainImageUrl: mainImage.thumbnailUrl } : {}),
   })),
   categoryDefinitions: city.categoryDefinitions.map(
-    ({ parentId, ...category }): PoiCategoryDefinition => ({
-      ...category,
-      ...(parentId ? { parent: parentId } : {}),
-    }),
+    ({ parentId, ...category }): PoiCategoryDefinition => {
+      // Online categories do not say which others they replace, such as Church for a Basilica.
+      const supersedes = POI_SUBCATEGORIES.find(({ name }) => name === category.id)?.supersedes;
+      return {
+        ...category,
+        ...(parentId ? { parent: parentId } : {}),
+        ...(supersedes?.length ? { supersedes: [...supersedes] } : {}),
+      };
+    },
   ),
 });
 

@@ -16,7 +16,7 @@ describe("Visitor Content without a content database", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows the local places and their Stories in development", async () => {
+  it("shows the example places and their Stories in development", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const visitorContent = await loadVisitorContent();
     const map = await visitorContent.map("rome");

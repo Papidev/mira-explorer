@@ -75,16 +75,16 @@ Final categories are `(mapped union + additions) - exclusions`; exclusions win. 
 
 Use exceptions for source types describing an encompassing complex rather than the specific place, without altering generally correct shared rules.
 
-## Legacy catalog files
+## Example content files
 
-| Artifact                       | Location                           |
-| ------------------------------ | ---------------------------------- |
-| Shared category definitions    | `data/poi-category-catalog.json`   |
-| Persisted categories by POI ID | `data/<city>/pois/categories.json` |
-| Defaults for older catalogs    | `src/types/PoiCategory/`           |
+| Artifact                        | Location                           |
+| ------------------------------- | ---------------------------------- |
+| Shared category definitions     | `data/poi-category-catalog.json`   |
+| Persisted categories by POI ID  | `data/<city>/pois/categories.json` |
+| Defaults and `supersedes` rules | `src/types/PoiCategory/`           |
 
-Definitions contain stable `id`, singular `name`, optional visitor `label`, top-level `parent`, and `supersedes`. Shared configuration drives grouping, counts, and filtering without Basilica-specific browser logic.
+Definitions contain stable `id`, singular `name`, optional visitor `label`, top-level `parent`, and `supersedes`. Online definitions have no `supersedes`: Explorer adds it from `src/types/PoiCategory/`. Shared configuration drives grouping, counts, and filtering without Basilica-specific browser logic.
 
-Saved local categories are frozen: Explorer no longer derives them from POI Types. Online categories are recalculated from the shared POI Type Mappings in Postgres. The build combines the saved categories, category definitions, and POI catalog. The browser filters the published values.
+Saved example categories are frozen: Explorer no longer derives them from POI Types. Online categories are recalculated from the shared POI Type Mappings in Postgres. `pnpm catalog:build` combines the saved categories, category definitions, and POI catalog. The browser filters the published values.
 
 See #38, the [glossary](../CONTEXT.md), and GitHub issue #104 for category/Story consistency review.

@@ -42,7 +42,6 @@ export const useSelectedPoi = (
   initialSelectedPoiId: string | null,
   pois: Poi[],
   initialPersonSlug: string | null = null,
-  aliases: Record<string, string> = {},
 ) => {
   const cityPath = `/${citySlug}`;
   const location = useSyncExternalStore(
@@ -60,7 +59,7 @@ export const useSelectedPoi = (
   const slug = url.pathname.startsWith(`${cityPath}/`)
     ? decode(url.pathname.slice(cityPath.length + 1)) || null
     : null;
-  const selectedPoiId = slug === null ? null : (findLinkedPoi(pois, aliases, slug)?.id ?? null);
+  const selectedPoiId = slug === null ? null : (findLinkedPoi(pois, slug)?.id ?? null);
 
   useEffect(() => {
     const poi = pois.find(({ id }) => id === selectedPoiId);

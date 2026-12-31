@@ -7,7 +7,7 @@ import type { PublishedPoiDetail } from "@mira/shared";
 type StoryContentState = {
   content: PublicStoryContent | null;
   detail?: PublishedPoiDetail | null;
-  /** A local-only place's main image; online places carry theirs in `detail`. */
+  /** An example place's main image; published places carry theirs in `detail`. */
   mainImageUrl?: string;
   isLoading: boolean;
   showLoading: boolean;

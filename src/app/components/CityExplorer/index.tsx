@@ -31,7 +31,6 @@ type Props = {
   initialZoom: number;
   initialSelectedPoiId?: string | null;
   initialPersonSlug?: string | null;
-  aliases?: Record<string, string>;
   pois: Poi[];
   categoryDefinitions?: PoiCategoryDefinition[];
   initialStory?: InitialStory | null;
@@ -44,7 +43,6 @@ export const CityExplorer = ({
   initialZoom,
   initialSelectedPoiId = null,
   initialPersonSlug = null,
-  aliases = {},
   pois: catalogPois,
   categoryDefinitions = DEFAULT_POI_CATEGORY_DEFINITIONS,
   initialStory,
@@ -80,7 +78,6 @@ export const CityExplorer = ({
     initialSelectedPoiId,
     pois,
     initialPersonSlug,
-    aliases,
   );
   const { filter, selectedPoi, searchExcluded, markers, selectCategories, markSearched } =
     useCategoryFilter(categoryDefinitions, pois, selectedPoiId, selectPoi);
