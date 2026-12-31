@@ -31,6 +31,7 @@ export const createExampleContent = (catalog: ReturnType<typeof createPublicCata
         mainImages: {} as Record<string, PublishedImage>,
         // Example places are not publications, so the site shows no totals.
         publishedCounts: { places: 0, people: 0 },
+        isExample: true,
         findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(pois, link),
       };
     },

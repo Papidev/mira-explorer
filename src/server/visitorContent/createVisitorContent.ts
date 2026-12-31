@@ -79,6 +79,8 @@ export const createVisitorContent = (online: OnlineReads) => {
         published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
       ),
       publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
+      /** Only the repository's example places set this, so the site can label them. */
+      isExample: false,
       /** The POI a link names by slug or ID; see `findLinkedPoi`. */
       findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(visitorCity.pois, link),
     };

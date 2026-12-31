@@ -66,6 +66,7 @@ describe("Rome map arrival", () => {
 
     expect(screen.getByText("place").parentElement?.textContent?.trim()).toBe("1 place");
     expect(screen.getByText("people").parentElement?.textContent?.trim()).toBe("2 people");
+    expect(screen.queryByText("Example places")).toBeNull();
     expect(map.props.children[1].props.pois).toHaveLength(1);
     // Previews load after the map, so they stay out of the page's HTML.
     for (const poi of map.props.children[1].props.pois) {
