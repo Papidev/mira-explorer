@@ -42,6 +42,7 @@ export const useSelectedPoi = (
   initialSelectedPoiId: string | null,
   pois: Poi[],
   initialPersonSlug: string | null = null,
+  poisReady = true,
 ) => {
   const cityPath = `/${citySlug}`;
   const location = useSyncExternalStore(
@@ -62,12 +63,14 @@ export const useSelectedPoi = (
   const selectedPoiId = slug === null ? null : (findLinkedPoi(pois, slug)?.id ?? null);
 
   useEffect(() => {
+    // Until every place is known, the link may name one that is still loading.
+    if (!poisReady) return;
     const poi = pois.find(({ id }) => id === selectedPoiId);
     // Renamed places get their canonical path; a place that isn't on the map just opens the map.
     const url = new URL(window.location.href);
     url.pathname = poi ? poiPath(citySlug, poi) : cityPath;
     updateUrl(url, true);
-  }, [selectedPoiId, pois, citySlug, cityPath]);
+  }, [selectedPoiId, pois, poisReady, citySlug, cityPath]);
 
   return {
     selectedPoiId,

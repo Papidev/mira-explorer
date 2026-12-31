@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.9
+
+### Patch Changes
+
+- Open place pages faster: each page now carries only its own place, and the other places on the map load right after it. If they cannot be loaded, the open place stays readable and a Retry button appears.
+
 ## 0.33.8
 
 ### Patch Changes

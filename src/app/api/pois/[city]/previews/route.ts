@@ -18,8 +18,8 @@ export const GET = async (_request: Request, { params }: Context) => {
         { previewDescription, shortDescription, mainImageUrl },
       ]),
     );
-    // Short, so the CDN adds at most a minute to the online reads' 10-minute recheck.
-    return Response.json({ previews }, { headers: { "Cache-Control": "public, s-maxage=60" } });
+    // Short, so the CDN adds at most 10 minutes to the online reads' 10-minute recheck.
+    return Response.json({ previews }, { headers: { "Cache-Control": "public, s-maxage=600" } });
   }
   return Response.json(
     { previews: null },
