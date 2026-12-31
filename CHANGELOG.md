@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.11
+
+### Patch Changes
+
+- Keep the screen-size tests working with jsdom 31. Nothing changes for visitors.
+
 ## 0.33.10
 
 ### Patch Changes
