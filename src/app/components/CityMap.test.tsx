@@ -90,7 +90,9 @@ it("opens the page's place at once, then adds the city's other places", async ()
   expect(screen.queryByRole("checkbox", { name: "Religion" })).not.toBeInTheDocument();
 
   expect(await screen.findByRole("checkbox", { name: "Religion" })).toBeVisible();
-  expect(mapMarkerNames()).toEqual(expect.arrayContaining(["A Church", "A Museum"]));
+  await waitFor(() =>
+    expect(mapMarkerNames()).toEqual(expect.arrayContaining(["A Church", "A Museum"])),
+  );
   expect(screen.queryByText("Loading places…")).not.toBeInTheDocument();
   expect(window.location.pathname).toBe("/rome/church");
 });
