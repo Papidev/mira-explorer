@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.34.0
+
+### Minor Changes
+
+- Choose what to see on the map from a grid of category tiles. Filters start on All places, and what is highlighted is always what the map shows.
+
 ## 0.33.12
 
 ### Patch Changes

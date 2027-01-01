@@ -125,6 +125,20 @@ describe("map start-up", () => {
 const getListedPois = () =>
   within(screen.getByRole("complementary", { name: "Discover places" })).queryAllByRole("listitem");
 
+/** A tile or chip of the category filters, whose names end with their place count. */
+const filterButton = (name: string) =>
+  within(screen.getByRole("region", { name: "Category filters" })).getByRole("button", {
+    name: new RegExp(`^${name} \\d+$`),
+  });
+const queryFilterButton = (name: string) =>
+  within(screen.getByRole("region", { name: "Category filters" })).queryByRole("button", {
+    name: new RegExp(`^${name} \\d+$`),
+  });
+const pressedFilters = () =>
+  within(screen.getByRole("region", { name: "Category filters" }))
+    .getAllByRole("button", { pressed: true })
+    .map((button) => button.textContent);
+
 const nativeFetch = globalThis.fetch;
 beforeEach(() => {
   // A wide desktop, where the filters and an open place both fit beside the map.
@@ -156,7 +170,7 @@ afterAll(() => {
 });
 
 describe("visitor category filtering", () => {
-  it("isolates a parent and its children on double-click, then restores all categories", async () => {
+  it("starts on all places, narrows to the chosen categories, and returns when they are cleared", async () => {
     const user = userEvent.setup();
     render(
       <CityExplorer
@@ -168,89 +182,33 @@ describe("visitor category filtering", () => {
       />,
     );
 
-    expect(screen.getByText("Double-click a category to show only that one.")).toBeVisible();
-    await user.dblClick(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Arts & Culture" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Churches" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "A Museum" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "A Church Museum" })).toBeVisible();
+    expect(pressedFilters()).toEqual(["All places 4"]);
+    expect(mapMarkerNames()).toContain("An Unclassified Place");
+    expect(queryFilterButton("Churches")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
+    await user.click(filterButton("Religion"));
+    expect(pressedFilters()).toEqual(["Religion 2", "All 2"]);
+    expect(getListedPois()).toHaveLength(2);
+    expect(mapMarkerNames()).not.toContain("A Museum");
+    expect(mapMarkerNames()).not.toContain("An Unclassified Place");
+
+    await user.click(filterButton("Arts & Culture"));
+    expect(getListedPois()).toHaveLength(3);
+    expect(mapMarkerNames().filter((name) => name === "A Church Museum")).toHaveLength(1);
+
+    await user.click(filterButton("All places"));
+    expect(pressedFilters()).toEqual(["All places 4"]);
+    expect(getListedPois()).toHaveLength(4);
+
+    filterButton("Religion").focus();
+    await user.keyboard("{Enter}");
+    expect(getListedPois()).toHaveLength(2);
+    await user.keyboard("{Enter}");
+    expect(pressedFilters()).toEqual(["All places 4"]);
     expect(getListedPois()).toHaveLength(4);
   });
 
-  it("isolates a subcategory from mixed or empty selections and allows single-click additions", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={pois}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    await user.dblClick(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Arts & Culture" })).toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "A Church" })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(getListedPois()).toHaveLength(3);
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(getListedPois()).toHaveLength(0);
-    await user.dblClick(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(2);
-  });
-
-  it("isolates categories by double-clicking their names, counts, or disclosure arrows", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={pois}
-      />,
-    );
-
-    await user.dblClick(screen.getByText("Religion", { exact: true }));
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Arts & Culture" })).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(2);
-
-    await user.dblClick(
-      screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }),
-    );
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Arts & Culture" })).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    await user.dblClick(screen.getByText("Museums", { exact: true }));
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Arts & Culture" })).toBePartiallyChecked();
-
-    await user.dblClick(
-      within(screen.getByRole("button", { name: "Show subcategories for Religion" })).getByText(
-        "2",
-      ),
-    );
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).not.toBeChecked();
-  });
-
-  it("groups architectural, public, memorial, and remaining places", async () => {
+  it("narrows a category to its subcategories and widens it again", async () => {
     const user = userEvent.setup();
     render(
       <CityExplorer
@@ -260,117 +218,34 @@ describe("visitor category filtering", () => {
         initialZoom={15}
         pois={[
           ...pois,
-          ...["Castle", "Square", "Monument", "Guild"].map((category) => ({
-            ...pois[0],
-            id: category,
-            name: `A ${category}`,
-            categories: [category],
-          })),
+          { ...pois[0], id: "basilica", name: "A Basilica", categories: ["Church", "Basilica"] },
         ]}
       />,
     );
 
-    for (const [parent, child] of [
-      ["Architecture", "Castle"],
-      ["Public Spaces", "Square"],
-      ["Memorials", "Monument"],
-      ["Other places", "Guild"],
-    ]) {
-      expect(screen.getByRole("checkbox", { name: parent })).toBeChecked();
-      await user.click(screen.getByRole("button", { name: `Show subcategories for ${parent}` }));
-      expect(screen.getByRole("checkbox", { name: child })).toBeChecked();
-    }
+    await user.click(filterButton("Religion"));
+    expect(
+      within(screen.getByRole("group", { name: "Religion subcategories" }))
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["All 3", "Basilicas 1", "Churches 2"]);
 
-    await user.click(screen.getByRole("checkbox", { name: "Other places" }));
-    expect(screen.getByRole("checkbox", { name: "Guild" })).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(6);
+    await user.click(filterButton("Basilicas"));
+    expect(pressedFilters()).toEqual(["Religion 3", "Basilicas 1"]);
+    expect(getListedPois()).toHaveLength(1);
 
-    await user.click(screen.getByRole("checkbox", { name: "Guild" }));
-    expect(screen.getByRole("checkbox", { name: "Other places" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(8);
+    await user.click(filterButton("Churches"));
+    expect(pressedFilters()).toEqual(["Religion 3", "Basilicas 1", "Churches 2"]);
+    await user.click(filterButton("All"));
+    expect(pressedFilters()).toEqual(["Religion 3", "All 3"]);
+
+    await user.click(filterButton("Basilicas"));
+    await user.click(filterButton("Basilicas"));
+    expect(pressedFilters()).toEqual(["Religion 3", "All 3"]);
+    expect(getListedPois()).toHaveLength(3);
   });
 
-  it("opens subcategories from the category row while keeping checkbox selection separate", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={pois}
-      />,
-    );
-
-    await user.click(screen.getByText("Religion", { exact: true }));
-    expect(screen.getByRole("checkbox", { name: "Churches" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(4);
-
-    await user.click(
-      within(screen.getByRole("button", { name: "Hide subcategories for Religion" })).getByText(
-        "2",
-      ),
-    );
-    expect(screen.queryByRole("checkbox", { name: "Churches" })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-
-    screen.getByRole("button", { name: "Show subcategories for Religion" }).focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("checkbox", { name: "Churches" })).toBeChecked();
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Churches" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Hide subcategories for Religion" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-  });
-
-  it("toggles the category accordion from its title and summary without changing selection", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={pois}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeVisible();
-    expect(screen.queryByRole("checkbox", { name: "Churches" })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-
-    await user.click(screen.getByText("All categories", { exact: true }));
-    expect(screen.getByRole("button", { name: "Show categories" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-
-    await user.click(screen.getByText("All", { exact: true }));
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    await user.click(screen.getByText("All categories", { exact: true }));
-    screen.getByRole("button", { name: "Show categories" }).focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(0);
-  });
-
-  it("opens and closes filters by swipe, then matches selected categories until fully cleared", async () => {
+  it("opens and closes filters by swipe", async () => {
     window.innerWidth = 390;
     const user = userEvent.setup();
     render(
@@ -410,66 +285,10 @@ describe("visitor category filtering", () => {
     });
     expect(screen.getByRole("button", { name: "Open filters" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open filters" }));
-    expect(screen.queryByRole("checkbox", { name: "Museums" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
-    expect(getListedPois()).toHaveLength(4);
-    expect(mapMarkerNames()).toContain("An Unclassified Place");
-    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeChecked();
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(2);
-    expect(mapMarkerNames()).not.toContain("An Unclassified Place");
-    expect(mapMarkerNames()).not.toContain("A Museum");
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(getListedPois()).toHaveLength(4);
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-    expect(mapMarkerNames().filter((name) => name === "A Church Museum")).toHaveLength(1);
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(getListedPois()).toHaveLength(2);
-    expect(mapMarkerNames()).not.toContain("A Church");
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(getListedPois()).toHaveLength(0);
-    expect(mapMarkerNames()).toEqual([]);
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).not.toBeChecked();
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(getListedPois()).toHaveLength(2);
-    expect(mapMarkerNames()).toContain("A Museum");
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    await user.click(screen.getByRole("button", { name: "Hide categories" }));
-    expect(screen.queryByRole("checkbox", { name: "Museums" })).not.toBeInTheDocument();
-    expect(getListedPois()).toHaveLength(2);
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    screen.getByRole("checkbox", { name: "All categories" }).focus();
-    await user.keyboard(" ");
-    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(4);
-    expect(mapMarkerNames()).toContain("An Unclassified Place");
-    await user.keyboard(" ");
-    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(0);
-    await user.keyboard(" ");
-    expect(getListedPois()).toHaveLength(4);
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    for (const checkbox of screen.getAllByRole("checkbox")) expect(checkbox).toBeChecked();
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(4);
+    expect(filterButton("All places")).toBeVisible();
   });
 
-  it("keeps matching details open, closes excluded details, and does not reopen them after clearing", async () => {
+  it("keeps matching details open, closes excluded details, and restores them from history", async () => {
     const user = userEvent.setup();
     window.history.replaceState(null, "", "/rome/museum?source=shared#map");
     render(
@@ -487,23 +306,15 @@ describe("visitor category filtering", () => {
     await user.click(screen.getByRole("button", { name: "Close filters" }));
     expect(screen.getByRole("button", { name: "Open filters" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Open filters" }));
-    expect(screen.queryByRole("checkbox", { name: "Museums" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
     expect(screen.getByRole("heading", { name: "A Museum" })).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
+    await user.click(filterButton("Arts & Culture"));
     expect(screen.getByRole("heading", { name: "A Museum" })).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
+    await user.click(filterButton("Religion"));
     expect(screen.getByRole("heading", { name: "A Museum" })).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
+    await user.click(filterButton("Arts & Culture"));
     expect(screen.queryByRole("heading", { name: "A Museum" })).not.toBeInTheDocument();
     expect(window.location.search).toBe("?source=shared");
     expect(window.location.hash).toBe("#map");
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.queryByRole("heading", { name: "A Museum" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
     await user.click(
       within(screen.getByRole("complementary", { name: "Discover places" })).getByRole("button", {
         name: "A Church",
@@ -513,9 +324,9 @@ describe("visitor category filtering", () => {
     expect(window.location.pathname).toBe("/rome/church");
     expect(selectedMapMarkerName()).toBe("A Church");
     expect(await screen.findByText("A real story response.")).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(getListedPois()).toHaveLength(0);
-    expect(mapMarkerNames()).toEqual([]);
+    await user.click(filterButton("Arts & Culture"));
+    await user.click(filterButton("Religion"));
+    expect(mapMarkerNames()).not.toContain("A Church");
     expect(screen.queryByRole("heading", { name: "A Church" })).not.toBeInTheDocument();
     expect(window.location.pathname).toBe("/rome");
     window.history.back();
@@ -525,7 +336,7 @@ describe("visitor category filtering", () => {
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: "A Church" })).not.toBeInTheDocument(),
     );
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
+    await user.click(filterButton("Arts & Culture"));
     expect(screen.queryByRole("heading", { name: "A Church" })).not.toBeInTheDocument();
     await user.click(
       within(screen.getByRole("complementary", { name: "Discover places" })).getByRole("button", {
@@ -604,130 +415,6 @@ describe("visitor category filtering", () => {
     fireEvent.popState(window);
     await waitFor(() => expect(window.location.pathname).toBe("/rome"));
   });
-
-  it("selects and clears every child with its parent, with disjoint child counts", async () => {
-    const user = userEvent.setup();
-    window.history.replaceState(null, "", "/rome/basilica");
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={[
-          ...pois,
-          {
-            id: "basilica",
-            name: "A Basilica",
-            city: "Rome",
-            coordinates: { lat: 41, lng: 12 },
-            categories: ["Church", "Basilica"],
-          },
-          {
-            id: "cathedral",
-            name: "A Cathedral",
-            city: "Rome",
-            coordinates: { lat: 41, lng: 12 },
-            categories: ["Church", "Basilica", "Cathedral"],
-          },
-        ]}
-        initialSelectedPoiId="basilica"
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "All",
-    );
-    expect(getListedPois()).toHaveLength(6);
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.queryByRole("checkbox", { name: "Basilicas" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(getListedPois()).toHaveLength(4);
-    expect(screen.queryByRole("checkbox", { name: "Basilicas" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Basilicas" })).toBeChecked();
-    ["Basilicas", "Cathedrals", "Churches"].forEach((name, index) =>
-      expect(screen.getAllByRole("checkbox")[index + 4]).toHaveAccessibleName(name),
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Basilicas" })).toHaveAccessibleDescription(
-      "Subcategory of Religion",
-    );
-    expect(screen.getByRole("checkbox", { name: "Religion" }).parentElement).toHaveTextContent("4");
-    expect(screen.getByRole("checkbox", { name: "Churches" }).parentElement).toHaveTextContent("2");
-    expect(screen.getByRole("checkbox", { name: "Basilicas" }).parentElement).toHaveTextContent(
-      "1",
-    );
-    expect(screen.getByRole("checkbox", { name: "Cathedrals" }).parentElement).toHaveTextContent(
-      "1",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Cathedrals" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "Churches" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Basilicas" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(4);
-    expect(screen.queryByRole("heading", { name: "A Basilica" })).not.toBeInTheDocument();
-    await user.click(
-      within(screen.getByRole("complementary", { name: "Discover places" })).getByRole("button", {
-        name: "A Basilica",
-      }),
-    );
-    expect(screen.getByRole("heading", { name: "A Basilica" })).toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Cathedrals" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "Churches" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Basilicas" })).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(0);
-    expect(mapMarkerNames()).toEqual([]);
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "Basilicas" })).toBeChecked();
-    expect(getListedPois()).toHaveLength(2);
-    expect(mapMarkerNames()).not.toContain("A Church");
-    expect(screen.queryByRole("heading", { name: "A Basilica" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(getListedPois()).toHaveLength(4);
-    await user.click(screen.getByRole("checkbox", { name: "Basilicas" }));
-    expect(screen.queryByRole("heading", { name: "A Basilica" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(getListedPois()).toHaveLength(0);
-    expect(screen.queryByRole("heading", { name: "A Basilica" })).not.toBeInTheDocument();
-  });
-
-  it("hides empty categories and subcategories, and collapsing preserves selection", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={pois}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    expect(screen.queryByRole("checkbox", { name: "Aqueduct" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Churches" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
-    expect(screen.queryByRole("checkbox", { name: "Cathedrals" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Basilicas" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("checkbox", { name: "Churches" }));
-    expect(getListedPois()).toHaveLength(2);
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Hide subcategories for Religion" }));
-    expect(screen.queryByRole("checkbox", { name: "Churches" })).not.toBeInTheDocument();
-    expect(getListedPois()).toHaveLength(2);
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Religion" }));
-    expect(screen.getByRole("checkbox", { name: "Churches" })).toBeChecked();
-  });
 });
 
 it("shows newly created categories and preserves filter membership when a category is renamed", async () => {
@@ -751,13 +438,7 @@ it("shows newly created categories and preserves filter membership when a catego
       categoryDefinitions={definitions}
     />,
   );
-  expect(screen.getByRole("checkbox", { name: "A lookout" })).toBeVisible();
-  ["All categories", "A lookout", "Arts & Culture", "Religion"].forEach((name, index) =>
-    expect(screen.getAllByRole("checkbox")[index]).toHaveAccessibleName(name),
-  );
-  expect(screen.getByRole("checkbox", { name: "A lookout" })).toBeChecked();
-  await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-  await user.click(screen.getByRole("checkbox", { name: "A lookout" }));
+  await user.click(filterButton("A lookout"));
   expect(getListedPois()).toHaveLength(1);
   expect(mapMarkerNames()).toContain("A Lookout");
   view.rerender(
@@ -773,255 +454,8 @@ it("shows newly created categories and preserves filter membership when a catego
       ]}
     />,
   );
-  expect(screen.getByRole("checkbox", { name: "Observation lookout" })).toBeChecked();
-  expect(screen.queryByRole("checkbox", { name: "Lookout" })).not.toBeInTheDocument();
+  expect(pressedFilters()).toEqual(["Observation lookout 1"]);
   expect(getListedPois()).toHaveLength(1);
-});
-
-// The unused child must not prevent the parent from becoming fully selected.
-const treeDefinitions = [
-  { id: "Culture", name: "Cultural places" },
-  { id: "Museum", name: "Museum", label: "Museums", parent: "Culture" },
-  { id: "Church", name: "Church", parent: "Culture" },
-  { id: "Abbey", name: "Abbey", parent: "Culture" },
-  { id: "Monument", name: "Monument" },
-];
-const treePois: Poi[] = [
-  ...pois,
-  // Apart from the others, so no marker hides in a count bubble.
-  {
-    ...pois[0],
-    id: "culture",
-    name: "A Cultural Place",
-    categories: ["Culture"],
-    coordinates: { lat: 41, lng: 12.1 },
-  },
-  {
-    ...pois[0],
-    id: "monument",
-    name: "A Monument",
-    categories: ["Monument"],
-    coordinates: { lat: 41, lng: 12.11 },
-  },
-];
-
-describe("category filter tree", () => {
-  it("shows the selected leaf count while collapsed without counting parents or unavailable children", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={treePois}
-        categoryDefinitions={treeDefinitions}
-      />,
-    );
-    expect(screen.getByText("All", { exact: true })).toBeVisible();
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.getByText("None", { exact: true })).toBeVisible();
-    await user.click(screen.getByRole("checkbox", { name: "Cultural places" }));
-    expect(screen.getByText("2 selected", { exact: true })).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Hide categories" }));
-    expect(screen.queryByRole("checkbox", { name: "Cultural places" })).not.toBeInTheDocument();
-    expect(screen.getByText("2 selected", { exact: true })).toBeVisible();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "2 selected",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.getByText("All", { exact: true })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Show categories" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  });
-
-  it("opens collapsed categories when clearing All by keyboard but keeps them closed when selecting All", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={treePois}
-        categoryDefinitions={treeDefinitions}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Hide categories" }));
-    screen.getByRole("checkbox", { name: "All categories" }).focus();
-    await user.keyboard(" ");
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBeVisible();
-    expect(screen.getByRole("checkbox", { name: "Monument" })).toBeVisible();
-    expect(getListedPois()).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Hide categories" }));
-    screen.getByRole("checkbox", { name: "All categories" }).focus();
-    await user.keyboard(" ");
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Show categories" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-    expect(screen.queryByRole("checkbox", { name: "Cultural places" })).not.toBeInTheDocument();
-    expect(getListedPois()).toHaveLength(6);
-  });
-
-  it("restores checked parent and All states after reselecting the missing child", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={treePois}
-        categoryDefinitions={treeDefinitions}
-      />,
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Show subcategories for Cultural places" }),
-    );
-    expect(screen.queryByRole("checkbox", { name: "Abbey" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "2 selected",
-    );
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    expect(mapMarkerNames()).not.toContain("A Cultural Place");
-    await user.click(
-      screen.getByRole("button", { name: "Hide subcategories for Cultural places" }),
-    );
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBePartiallyChecked();
-    await user.click(screen.getByRole("button", { name: "Hide categories" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    await user.click(screen.getByRole("button", { name: "Show categories" }));
-    expect(screen.queryByRole("checkbox", { name: "Museums" })).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Show subcategories for Cultural places" }),
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    for (const checkbox of screen.getAllByRole("checkbox")) {
-      expect(checkbox).toBeChecked();
-      expect(checkbox).not.toBePartiallyChecked();
-    }
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "All",
-    );
-    expect(getListedPois()).toHaveLength(6);
-    expect(mapMarkerNames()).toContain("An Unclassified Place");
-  });
-
-  it("selects all children from a mixed parent and clears them from a checked parent", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={treePois}
-        categoryDefinitions={treeDefinitions}
-      />,
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "All",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "None",
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Show subcategories for Cultural places" }),
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Church" }));
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(2);
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "1 selected",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Cultural places" }));
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "Church" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "2 selected",
-    );
-    expect(screen.getByRole("checkbox", { name: "Monument" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    expect(getListedPois()).toHaveLength(4);
-    expect(mapMarkerNames()).toContain("A Cultural Place");
-    expect(
-      within(screen.getByRole("complementary", { name: "Discover places" })).getAllByRole(
-        "listitem",
-      ),
-    ).toHaveLength(4);
-    await user.click(screen.getByRole("checkbox", { name: "Cultural places" }));
-    for (const checkbox of screen.getAllByRole("checkbox")) {
-      expect(checkbox).not.toBeChecked();
-      expect(checkbox).not.toBePartiallyChecked();
-    }
-    expect(getListedPois()).toHaveLength(0);
-    expect(mapMarkerNames()).toEqual([]);
-  });
-
-  it("completes a parent from individual children without selecting another group", async () => {
-    const user = userEvent.setup();
-    render(
-      <CityExplorer
-        citySlug="rome"
-        cityName="Rome"
-        coordinates={[12, 41]}
-        initialZoom={15}
-        pois={treePois}
-        categoryDefinitions={treeDefinitions}
-      />,
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "All",
-    );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    expect(screen.getByRole("button", { name: "Hide categories" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "None",
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Show subcategories for Cultural places" }),
-    );
-    await user.click(screen.getByRole("checkbox", { name: "Church" }));
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Cultural places" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "2 selected",
-    );
-    expect(screen.getByRole("checkbox", { name: "Monument" })).not.toBeChecked();
-    expect(getListedPois()).toHaveLength(4);
-    await user.click(screen.getByRole("checkbox", { name: "Monument" }));
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBePartiallyChecked();
-    expect(screen.getByRole("checkbox", { name: "All categories" })).toHaveAccessibleDescription(
-      "All",
-    );
-    expect(getListedPois()).toHaveLength(6);
-  });
 });
 
 it("centers the selected marker in the visible map from both the map and the list", async () => {
@@ -1217,22 +651,19 @@ describe("visitor place search", () => {
         pois={pois}
       />,
     );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
-    await user.click(screen.getByRole("checkbox", { name: "Museums" }));
+    await user.click(filterButton("Arts & Culture"));
     const search = screen.getByRole("combobox", { name: "Search" });
     await user.type(search, "A Church");
     await user.click(await screen.findByRole("option", { name: "A Church" }));
     expect(await screen.findByRole("heading", { name: "A Church" })).toBeVisible();
     expect(screen.getByText("This place is excluded by your active filters.")).toBeVisible();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Religion" })).not.toBeChecked();
+    expect(pressedFilters()).toEqual(["Arts & Culture 2", "All 2"]);
     expect(getListedPois()).toHaveLength(2);
     expect(selectedMapMarkerName()).toBe("A Church");
     expect(await screen.findByText("A real story response.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(mapMarkerNames()).not.toContain("A Church");
-    expect(screen.getByRole("checkbox", { name: "Museums" })).toBeChecked();
+    expect(pressedFilters()).toEqual(["Arts & Culture 2", "All 2"]);
     expect(getListedPois()).toHaveLength(2);
   });
 
@@ -1244,11 +675,19 @@ describe("visitor place search", () => {
         cityName="Rome"
         coordinates={[12, 41]}
         initialZoom={15}
-        pois={pois}
+        pois={[
+          ...pois,
+          {
+            ...pois[0],
+            id: "castle",
+            name: "A Castle",
+            categories: ["Castle"],
+            coordinates: { lat: 41, lng: 12.1 },
+          },
+        ]}
       />,
     );
-    await user.click(screen.getByRole("checkbox", { name: "All categories" }));
-    await user.click(screen.getByRole("button", { name: "Show subcategories for Arts & Culture" }));
+    await user.click(filterButton("Architecture"));
     const search = screen.getByRole("combobox", { name: "Search" });
     await user.type(search, "A Church");
     await user.click(await screen.findByRole("option", { name: "A Church" }));
@@ -1256,17 +695,15 @@ describe("visitor place search", () => {
     await user.click(await screen.findByRole("option", { name: "A Museum" }));
     expect(mapMarkerNames()).not.toContain("A Church");
     expect(selectedMapMarkerName()).toBe("A Museum");
-    expect(getListedPois()).toHaveLength(0);
-    expect(screen.getByRole("checkbox", { name: "All categories" })).not.toBeChecked();
-    await user.click(screen.getByRole("checkbox", { name: "Religion" }));
+    expect(getListedPois()).toHaveLength(1);
     expect(screen.getByText("This place is excluded by your active filters.")).toBeVisible();
-    clickMapMarker("A Church");
-    expect(await screen.findByRole("heading", { name: "A Church" })).toBeVisible();
+    clickMapMarker("A Castle");
+    expect(await screen.findByRole("heading", { name: "A Castle" })).toBeVisible();
     expect(mapMarkerNames()).not.toContain("A Museum");
     expect(
       screen.queryByText("This place is excluded by your active filters."),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Museums" })).not.toBeChecked();
+    expect(pressedFilters()).toEqual(["Architecture 1", "All 1"]);
   });
 
   it("closes tablet discovery after selecting a suggestion and focuses the place", async () => {

@@ -19,7 +19,7 @@ const pois = [
   poi("unclassified", []),
 ];
 const ids = (shown: Poi[]) => shown.map(({ id }) => id);
-const filterOf = (selection: string[] | null) => categoryFilter(definitions, pois, selection);
+const filterOf = (selection: string[]) => categoryFilter(definitions, pois, selection);
 
 describe("matchesPoiCategory", () => {
   it.each([
@@ -35,79 +35,73 @@ describe("matchesPoiCategory", () => {
 });
 
 describe("categoryFilter", () => {
-  it("starts with every available category selected, showing uncategorized POIs too", () => {
-    const filter = filterOf(null);
+  const labels = (filter: ReturnType<typeof filterOf>, parent?: string) =>
+    filter.optionsUnder(parent).map(({ label }) => label);
+
+  it("starts on all places, uncategorized ones included, with no category on", () => {
+    const filter = filterOf([]);
     expect(filter.isAll).toBe(true);
     expect(ids(filter.visible)).toEqual(ids(pois));
-    expect(filter.available).not.toContain("Abbey");
+    expect(filter.optionsUnder().some(({ on }) => on)).toBe(false);
   });
 
-  it("selects or clears a parent's children with it", () => {
-    const cleared = filterOf(filterOf(null).toggle("Arts & Culture"));
-    expect(cleared.stateOf("Museum").checked).toBe(false);
-    expect(cleared.stateOf("Arts & Culture").checked).toBe(false);
-
-    const selected = filterOf(filterOf([]).toggle("Arts & Culture"));
-    expect(selected.stateOf("Museum").checked).toBe(true);
-    expect(ids(selected.visible)).toEqual(["museum", "church-museum", "castle-museum"]);
+  it("offers only categories with POIs, A to Z with the catch-all last", () => {
+    const filter = categoryFilter(definitions, [...pois, poi("guild", ["Guild"])], []);
+    expect(labels(filter)).toEqual(["Architecture", "Arts & Culture", "Religion", "Other places"]);
+    expect(labels(filter, "Churches & cathedrals")).toEqual(["Cathedrals", "Churches"]);
   });
 
-  it("clears the parent but keeps siblings when a child is deselected", () => {
-    const next = filterOf(filterOf(null).toggle("Church"));
-    expect(next.stateOf("Church").checked).toBe(false);
-    expect(next.stateOf("Cathedral").checked).toBe(true);
-    expect(next.stateOf("Churches & cathedrals")).toMatchObject({
-      checked: false,
-      indeterminate: true,
-    });
+  it("shows a chosen group whole, and all places again once it is cleared", () => {
+    const chosen = filterOf(filterOf([]).toggle("Arts & Culture"));
+    expect(chosen.isWhole("Arts & Culture")).toBe(true);
+    expect(chosen.optionsUnder("Arts & Culture")).toMatchObject([{ label: "Museums", on: false }]);
+    expect(ids(chosen.visible)).toEqual(["museum", "church-museum", "castle-museum"]);
+    expect(filterOf(chosen.toggle("Arts & Culture")).isAll).toBe(true);
   });
 
-  it("selects the parent again once all its available children are selected", () => {
-    const withoutChurch = filterOf(null).toggle("Church");
+  it("narrows a group to its chosen subcategories, until the last one is cleared", () => {
+    const narrowed = filterOf(filterOf(["Churches & cathedrals", "Castle"]).toggle("Cathedral"));
+    expect(narrowed.isWhole("Churches & cathedrals")).toBe(false);
+    expect(ids(narrowed.visible)).toEqual(["cathedral", "castle-museum"]);
+
+    const widened = filterOf(narrowed.toggle("Cathedral"));
+    expect(widened.isWhole("Churches & cathedrals")).toBe(true);
+    expect(ids(widened.visible)).toEqual(["church", "cathedral", "church-museum", "castle-museum"]);
+  });
+
+  it("shows a narrowed group whole without touching the others", () => {
     expect(
-      filterOf(filterOf(withoutChurch).toggle("Church")).stateOf("Churches & cathedrals"),
-    ).toMatchObject({ checked: true, indeterminate: false });
+      filterOf(["Church", "Cathedral", "Castle"]).showWhole("Churches & cathedrals").sort(),
+    ).toEqual(["Castle", "Churches & cathedrals"]);
   });
 
-  it("shows POIs matching any selected category, never uncategorized ones in a subset", () => {
-    const filter = filterOf(["Cathedral", "Castle"]);
-    expect(ids(filter.visible)).toEqual(["cathedral", "castle-museum"]);
-    expect(filter.excludes(pois[5])).toBe(true);
+  it("clears a narrowed group together with its subcategories", () => {
+    expect(filterOf(["Church", "Castle"]).toggle("Churches & cathedrals")).toEqual(["Castle"]);
+  });
+
+  it("never shows uncategorized POIs in a subset", () => {
+    expect(filterOf(["Cathedral", "Castle"]).excludes(pois[5])).toBe(true);
+  });
+
+  it("shows all places when no chosen category has POIs any more", () => {
+    expect(filterOf(["Abbey"]).isAll).toBe(true);
   });
 
   it("keeps religious child scopes disjoint", () => {
     expect(ids(filterOf(["Church"]).visible)).toEqual(["church", "church-museum"]);
-    expect(filterOf(null).stateOf("Church").count).toBe(2);
-  });
-
-  it("shows nothing once every category is cleared", () => {
-    const filter = filterOf(filterOf(null).toggleAll());
-    expect(filter.visible).toEqual([]);
-    expect(filter.excludes(pois[0])).toBe(true);
-    expect(filterOf([]).toggleAll()).toEqual(filter.available);
-  });
-
-  it("selects only a category and its children", () => {
-    expect(filterOf(null).selectOnly("Arts & Culture")).toEqual([
-      "Arts & Culture",
-      "Museum",
-      "Library",
-      "Archive",
-      "Academy",
+    expect(filterOf([]).optionsUnder("Churches & cathedrals")).toMatchObject([
+      { id: "Cathedral", count: 1 },
+      { id: "Church", count: 2 },
     ]);
   });
 
-  it("counts chosen leaf categories for the summary", () => {
-    expect(filterOf(["Arts & Culture", "Museum", "Cathedral"]).selectedCount).toBe(2);
-  });
-
-  it("keeps ungrouped archaeological sites under Other when a subcategory is deselected", () => {
+  it("keeps ungrouped archaeological sites under Other", () => {
     const sites = [
       poi("colosseum", ["Archaeological Site", "Amphitheatre"]),
       poi("baths", ["Archaeological Site", "Baths"]),
       poi("house", ["Archaeological Site", "Houses"]),
     ];
-    const sitesFilter = (selection: string[] | null) =>
+    const sitesFilter = (selection: string[]) =>
       categoryFilter(
         [
           ...definitions,
@@ -117,20 +111,20 @@ describe("categoryFilter", () => {
         sites,
         selection,
       );
-    const only = sitesFilter(null).selectOnly("Archaeological Site");
-    expect(ids(sitesFilter(sitesFilter(only).toggle("Baths")).visible)).toEqual([
-      "colosseum",
-      "house",
-    ]);
+    expect(
+      sitesFilter([])
+        .optionsUnder("Archaeological Site")
+        .map(({ label }) => label),
+    ).toEqual(["Baths", "Houses", "Other"]);
     expect(ids(sitesFilter([OTHER_ARCHAEOLOGICAL_SITES]).visible)).toEqual(["colosseum"]);
   });
 
   it("has no Other while Archaeological Site has no subcategories", () => {
-    expect(filterOf(null).definitions).toEqual(definitions);
+    expect(filterOf([]).definitions).toEqual(definitions);
   });
 
   it("gives archaeological sites their own color, after the more specific groups", () => {
-    const { markerColor } = filterOf(null);
+    const { markerColor } = filterOf([]);
     expect(markerColor(poi("catacombs", ["Archaeological Site"]))).toBe("#92400e");
     expect(markerColor(poi("road", ["Archaeological Site", "Guild"]))).toBe("#92400e");
     expect(markerColor(poi("tomb", ["Archaeological Site", "Mausoleum"]))).toBe("#8b5cf6");
@@ -138,8 +132,8 @@ describe("categoryFilter", () => {
 
   it("colors a marker by its first matching group, preferring a selected group", () => {
     const castleMuseum = pois[4];
-    expect(filterOf(null).markerColor(castleMuseum)).toBe("#10b981");
+    expect(filterOf([]).markerColor(castleMuseum)).toBe("#10b981");
     expect(filterOf(["Castle"]).markerColor(castleMuseum)).toBe("#ea580c");
-    expect(filterOf(null).markerColor(pois[5])).toBe("#3FB1CE");
+    expect(filterOf([]).markerColor(pois[5])).toBe("#3FB1CE");
   });
 });

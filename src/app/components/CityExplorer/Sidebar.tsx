@@ -1,5 +1,4 @@
-import { useId, useState } from "react";
-import { CheckIcon, ChevronDownIcon, MinusIcon } from "@heroicons/react/24/outline";
+import { useId } from "react";
 import type { Poi } from "@/types/Poi";
 import {
   DEFAULT_POI_CATEGORY_DEFINITIONS,
@@ -8,7 +7,7 @@ import {
 } from "@/types/PoiCategory";
 import type { CategoryFilter } from "@/types/PoiCategory/filter";
 import { DrawerCloseButton } from "@/app/components/ui/DrawerCloseButton";
-import { CategoryGroup } from "./CategoryGroup";
+import { CategoryFilters } from "./CategoryFilters";
 import { PoiRow } from "./PoiRow";
 import { Search } from "./Search";
 import type { PoisStatus } from ".";
@@ -20,9 +19,7 @@ export const Sidebar = ({
   visiblePois,
   filter,
   selectedPoiId,
-  onToggleCategory,
-  onSelectOnlyCategory,
-  onToggleAll,
+  onSelectCategories,
   onOpenPoi,
   onSearchPoi,
   onClose,
@@ -33,16 +30,12 @@ export const Sidebar = ({
   visiblePois: Poi[];
   filter: CategoryFilter;
   selectedPoiId: string | null;
-  onToggleCategory: (category: PoiCategory) => void;
-  onSelectOnlyCategory: (category: PoiCategory) => void;
-  onToggleAll: () => void;
+  onSelectCategories: (categories: PoiCategory[]) => void;
   onOpenPoi: (poiId: string) => void;
   /** Omitted when search sits over the map instead. */
   onSearchPoi?: (poi: Poi) => void;
   onClose: () => void;
 }) => {
-  const [expanded, setExpanded] = useState(true);
-  const categoriesId = useId();
   const poisHeadingId = useId();
   return (
     <aside
@@ -75,106 +68,11 @@ export const Sidebar = ({
         hidden={poisStatus !== "ready"}
         className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4"
       >
-        <fieldset className="border-line bg-surface space-y-2 rounded-xl border px-3 py-1">
-          <legend className="sr-only">Category filters</legend>
-          <div className="relative flex items-center gap-2">
-            {/* Widens the small checkbox's touch target without changing how it looks. */}
-            <label
-              htmlFor={`${categoriesId}-all`}
-              aria-hidden="true"
-              className="absolute inset-y-0 -left-3.25 z-10 w-11 cursor-pointer"
-            />
-            <input
-              id={`${categoriesId}-all`}
-              type="checkbox"
-              aria-label="All categories"
-              checked={filter.isAll}
-              aria-describedby={`${categoriesId}-selection`}
-              ref={(input) => {
-                if (input) input.indeterminate = !filter.isAll && filter.selected.length > 0;
-              }}
-              onChange={() => {
-                if (filter.isAll) setExpanded(true);
-                onToggleAll();
-              }}
-              className="peer checked:border-accent indeterminate:border-accent focus-visible:outline-accent border-ink-subtle bg-surface size-4.5 shrink-0 cursor-pointer appearance-none rounded-sm border focus-visible:outline-2 focus-visible:outline-offset-2 forced-colors:appearance-auto"
-            />
-            <CheckIcon
-              aria-hidden="true"
-              strokeWidth={3}
-              className="text-accent pointer-events-none absolute top-1/2 left-0.5 hidden size-3.5 -translate-y-1/2 peer-checked:block peer-indeterminate:hidden forced-colors:hidden"
-            />
-            <MinusIcon
-              aria-hidden="true"
-              strokeWidth={3}
-              className="text-accent pointer-events-none absolute top-1/2 left-0.5 hidden size-3.5 -translate-y-1/2 peer-indeterminate:block forced-colors:hidden"
-            />
-
-            <button
-              type="button"
-              aria-label={`${expanded ? "Hide" : "Show"} categories`}
-              aria-expanded={expanded}
-              aria-controls={categoriesId}
-              onClick={() => setExpanded(!expanded)}
-              className="hover:bg-canvas focus-visible:outline-focus flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <span className="flex-1">All categories</span>
-              <span
-                id={`${categoriesId}-selection`}
-                className="text-ink-subtle shrink-0 text-xs font-normal tabular-nums"
-              >
-                {filter.isAll
-                  ? "All"
-                  : !filter.selected.length
-                    ? "None"
-                    : `${filter.selectedCount} selected`}
-              </span>
-              <span className="text-ink-subtle flex size-7 shrink-0 items-center justify-center">
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`}
-                />
-              </span>
-            </button>
-          </div>
-          <div
-            id={categoriesId}
-            hidden={!expanded}
-            className="border-line ml-1 space-y-2 border-l pl-2.5"
-          >
-            {/* Double-click needs a mouse; touch gets its own shortcut in #257. */}
-            <p className="text-ink-subtle py-1 text-xs pointer-coarse:hidden">
-              Double-click a category to show only that one.
-            </p>
-            {categoryDefinitions
-              .filter((category) => !category.parent)
-              .sort(
-                (a, b) =>
-                  Number(a.id === "Other places") - Number(b.id === "Other places") ||
-                  (a.label ?? a.name).localeCompare(b.label ?? b.name, "en"),
-              )
-              .map((category) => (
-                <CategoryGroup
-                  key={category.id}
-                  category={category.id}
-                  definitions={categoryDefinitions}
-                  filter={filter}
-                  onToggleCategory={onToggleCategory}
-                  onSelectOnlyCategory={onSelectOnlyCategory}
-                />
-              ))}
-          </div>
-        </fieldset>
+        <CategoryFilters filter={filter} total={pois.length} onSelect={onSelectCategories} />
         <h3 id={poisHeadingId} className="text-ink-muted mt-5 px-1 text-sm font-semibold">
           Places matching your filters
         </h3>
-        {!visiblePois.length && (
-          <p className="text-ink-subtle mt-2 text-sm">
-            {filter.selected.length
-              ? "No places match these categories. Try another category."
-              : "Select a category to explore places."}
-          </p>
-        )}
+        {!pois.length && <p className="text-ink-subtle mt-2 text-sm">No places to explore yet.</p>}
         <ul
           aria-labelledby={poisHeadingId}
           className="mt-3 space-y-2"

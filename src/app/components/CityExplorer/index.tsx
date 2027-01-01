@@ -144,9 +144,7 @@ export const CityExplorer = ({
           visiblePois={poisListed ? visiblePois : []}
           filter={filter}
           selectedPoiId={selectedPoiId}
-          onToggleCategory={(category) => selectCategories(filter.toggle(category))}
-          onSelectOnlyCategory={(category) => selectCategories(filter.selectOnly(category))}
-          onToggleAll={() => selectCategories(filter.toggleAll())}
+          onSelectCategories={selectCategories}
           onOpenPoi={openPoi}
           onSearchPoi={detailsAsSheet ? undefined : searchPoi}
           onClose={() => setSidebarOpen(false)}
