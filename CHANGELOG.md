@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.34.2
+
+### Patch Changes
+
+- Prepare the map's places once until the content changes, instead of on every visit, to use less server time.
+
 ## 0.34.1
 
 ### Patch Changes
