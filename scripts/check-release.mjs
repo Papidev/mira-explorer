@@ -14,7 +14,9 @@ const previousReleaseFiles = execFileSync(
   { encoding: "utf8" },
 ).trim();
 const initialRelease = !previousReleaseFiles && readdirSync(".changeset").includes("config.json");
-const changed = execFileSync("git", ["diff", "--name-only", base, "--"], { encoding: "utf8" })
+const changed = execFileSync("git", ["diff", "--name-only", "--no-renames", base, "--"], {
+  encoding: "utf8",
+})
   .trim()
   .split("\n")
   .filter(Boolean);
@@ -32,6 +34,8 @@ if (current.version === previous.version && !initialRelease) {
         file.startsWith("docs/") ||
         file.startsWith(".agents/") ||
         /^\.github\/workflows\/[^/]+\.ya?ml$/.test(file) ||
+        /^src\/.+\.test\.tsx?$/.test(file) ||
+        file.startsWith("src/test/") ||
         file === "pnpm-lock.yaml" ||
         (file === "package.json" &&
           isDeepStrictEqual(
@@ -64,7 +68,9 @@ if (current.version === previous.version && !initialRelease) {
     ),
     "Application changes require a version increment. Run pnpm changeset, then pnpm release:version.",
   );
-  console.log("Documentation, dependency updates or release automation only: no release required.");
+  console.log(
+    "Documentation, tests, dependency updates or release automation only: no release required.",
+  );
 } else {
   const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   assert.match(previous.version, versionPattern);

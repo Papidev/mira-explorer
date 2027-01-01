@@ -52,6 +52,20 @@ for (const scenario of [
     },
     success: false,
   },
+  {
+    name: "test-only change",
+    files: {
+      "src/app.test.ts": "export {};\n",
+      "src/app.test.tsx": "export {};\n",
+      "src/test/setup.ts": "export {};\n",
+    },
+    success: true,
+  },
+  {
+    name: "test and source change",
+    files: { "src/app.test.ts": "export {};\n", "src/app.ts": "export const value = 2;\n" },
+    success: false,
+  },
   { name: "package script change", package: { scripts: { build: "other-build" } }, success: false },
   { name: "package engine change", package: { engines: { node: "26.x" } }, success: false },
   {
@@ -93,7 +107,7 @@ for (const scenario of [
       };
       mkdirSync(join(directory, ".changeset"));
       mkdirSync(join(directory, ".github/workflows"), { recursive: true });
-      mkdirSync(join(directory, "src"));
+      mkdirSync(join(directory, "src/test"), { recursive: true });
       writeFileSync(join(directory, "package.json"), JSON.stringify(original));
       writeFileSync(join(directory, ".changeset/config.json"), "{}");
       writeFileSync(
