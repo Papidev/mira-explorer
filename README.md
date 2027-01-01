@@ -87,7 +87,8 @@ Use `patch` for fixes and small content/UI updates, `minor` for new features, an
 `major` for incompatible changes. Internal documentation, `.gitignore`, and changes limited to
 GitHub Actions workflows (including action dependency updates) and the other
 CI/release automation files allowed by `scripts/check-release.mjs` do not
-require an increment. Changes limited to dependency sections in `package.json`
+require an increment. Neither do changes limited to tests (`*.test.ts` and
+`*.test.tsx` files under `src/`, and `src/test/`). Changes limited to dependency sections in `package.json`
 and the pnpm lockfile also do not require an application release. Other manifest
 changes, such as scripts or engines, still require a release. Versions remain
 `0.x` during initial development.
