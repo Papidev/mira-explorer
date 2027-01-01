@@ -72,7 +72,7 @@ export const HomeCuriosity = () => (
         </div>
         <p>
           In several languages around the world, “mira” means look, observe. In Italian, something
-          more, poetic and literary:{" "}
+          more poetic:{" "}
           <strong className="text-story-emphasis font-semibold">
             to admire, to contemplate with admiration.
           </strong>

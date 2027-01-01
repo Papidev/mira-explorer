@@ -55,8 +55,7 @@ export const Sidebar = ({
           <DrawerCloseButton label="Close filters" onClick={onClose} transparent />
         </div>
         <p className="text-ink-muted text-xs/5">
-          Every place of interest in Rome and its surroundings, hidden corners included. Filter to
-          what interests you.
+          Every place of interest in Rome and its surroundings. Filter to what interests you.
         </p>
         <span aria-hidden="true" className="bg-brand mt-3 block h-1 w-10 rounded-full" />
       </div>
