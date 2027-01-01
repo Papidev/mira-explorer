@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { PoiCategory, PoiCategoryDefinition } from "@/types/PoiCategory";
-import { categoryFilter, type CategorySelection } from "@/types/PoiCategory/filter";
+import { categoryFilter } from "@/types/PoiCategory/filter";
 import type { Poi } from "@/types/Poi";
 
 /**
@@ -14,7 +14,7 @@ export const useCategoryFilter = (
   selectedPoiId: string | null,
   selectPoi: (poiId: string | null) => void,
 ) => {
-  const [selection, setSelection] = useState<CategorySelection>(null);
+  const [selection, setSelection] = useState<PoiCategory[]>([]);
   const [searchPoiId, setSearchPoiId] = useState<string | null>(null);
   const [previousSelectedPoiId, setPreviousSelectedPoiId] = useState(selectedPoiId);
   const filter = useMemo(
@@ -30,7 +30,7 @@ export const useCategoryFilter = (
     setPreviousSelectedPoiId(selectedPoiId);
     if (searchPoiId !== selectedPoiId) setSearchPoiId(null);
     if (selectedPoiId && !selectedPoi && pois.some((poi) => poi.id === selectedPoiId))
-      setSelection(null);
+      setSelection([]);
   }
   const markers = useMemo(
     () =>

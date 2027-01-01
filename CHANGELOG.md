@@ -1,10 +1,16 @@
 # mira-explorer
 
-## 0.33.13
+## 0.34.1
 
 ### Patch Changes
 
 - Shorten the homepage section about Mira's name and the reasons to explore, and simplify the intro of the map filters.
+
+## 0.34.0
+
+### Minor Changes
+
+- Choose what to see on the map from a grid of category tiles. Filters start on All places, and what is highlighted is always what the map shows.
 
 ## 0.33.12
 
