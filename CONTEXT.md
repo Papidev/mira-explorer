@@ -49,7 +49,7 @@ A **POI Category** nested directly under one broader parent **POI Category**, su
 _Avoid_: POI Type, Wikidata subclass
 
 **Category Filter**:
-The visitor's current choice of **POI Categories** in the **Visitor Experience**, and the rules that decide which **POIs** it shows and which color each **POI Marker** takes. It starts with every available category selected, which is the only state that also shows uncategorized **POIs**.
+The visitor's current choice of **POI Categories** in the **Visitor Experience**, and the rules that decide which **POIs** it shows and which color each **POI Marker** takes. It starts on All places, which is the only choice that also shows uncategorized **POIs**; choosing categories narrows from there.
 _Avoid_: Category selection, filters state, active categories
 
 **POI Type Mapping**:

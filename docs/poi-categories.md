@@ -37,19 +37,21 @@ Preserve seeded rules, ignored types, and manual corrections. Manually cleared t
 
 ## Visitor filtering
 
-The discovery sidebar is collapsible on mobile. All available categories start selected, showing all published POIs including uncategorized ones. Children start collapsed; expansion does not change selection. Hide zero-count categories; counts use the full visitor-ready catalog.
+The discovery sidebar is collapsible on mobile. Filters start on All places, showing all published POIs including uncategorized ones. What is highlighted is always what shows. Hide zero-count categories; counts use the full visitor-ready catalog.
 
-| Action                    | Effect                                                    |
-| ------------------------- | --------------------------------------------------------- |
-| Select/clear a parent     | Select/clear all children.                                |
-| Deselect a child          | Clear the parent's selected state; retain other children. |
-| Select several categories | Match any selected category (OR).                         |
-| Clear all categories      | Show no POIs on the map or in the list.                   |
-| Exclude the open POI      | Close its detail and clear selection.                     |
+| Action                      | Effect                                               |
+| --------------------------- | ---------------------------------------------------- |
+| Choose a parent             | Show all its POIs, and offer its children.           |
+| Choose a child              | Narrow its parent to the chosen children.            |
+| Choose "All" in a parent    | Show the whole parent again; keep the other choices. |
+| Clear a parent's last child | Show the whole parent again.                         |
+| Choose several categories   | Match any chosen category (OR).                      |
+| Clear every category        | Return to All places.                                |
+| Exclude the open POI        | Close its detail and clear selection.                |
 
-Archaeological Site also lists "Other", last: the sites in none of its subcategories, so they stay visible when one is deselected. It exists only in the filter and only when the group has subcategories; it is never assigned to a POI.
+Archaeological Site also lists "Other", last: the sites in none of its subcategories, so they can be chosen too. It exists only in the filter and only when the group has subcategories; it is never assigned to a POI.
 
-Active category subsets exclude uncategorized POIs. Religion child scopes are disjoint. For legacy mapped religious types, catalog naming determines the scope:
+Chosen categories exclude uncategorized POIs. Religion child scopes are disjoint. For legacy mapped religious types, catalog naming determines the scope:
 
 - Basilica in the name selects Basilica, even for a cathedral.
 - Cathedral requires Cathedral or Cattedrale, case-insensitive.
