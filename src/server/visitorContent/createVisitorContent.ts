@@ -15,11 +15,32 @@ type OnlineReads = {
 const notFound = { status: "not-found" } as const;
 const unavailable = { status: "unavailable" } as const;
 
+const toMap = (published: PublishedCityPreview) => {
+  const visitorCity = toVisitorCity(published);
+  return {
+    status: "found" as const,
+    ...visitorCity,
+    /** POIs' main images with their credits, by POI ID; map POIs carry only the URL. */
+    mainImages: Object.fromEntries(
+      published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
+    ),
+    publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
+    /** Only the repository's example places set this, so the site can label them. */
+    isExample: false,
+    /** The POI a link names by slug or ID; see `findLinkedPoi`. */
+    findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(visitorCity.pois, link),
+  };
+};
+
 /**
  * What visitors can reach: online publications only. A failed online read is `unavailable`.
  * `createExampleContent` offers the same interface over the repository's example places.
  */
 export const createVisitorContent = (online: OnlineReads) => {
+  // Every page reads the map, and preparing over 1,000 places took half of a page's CPU. The cached
+  // read returns the same object until content changes, so each version is prepared once.
+  const maps = new WeakMap<PublishedCityPreview, ReturnType<typeof toMap>>();
+
   const findStory = async (city: string, poiId: string) => {
     if (!z.uuid().safeParse(poiId).success) return null;
     const detail = await online.getStory(poiId);
@@ -70,20 +91,9 @@ export const createVisitorContent = (online: OnlineReads) => {
     } catch {
       return unavailable;
     }
-    const visitorCity = toVisitorCity(published);
-    return {
-      status: "found" as const,
-      ...visitorCity,
-      /** POIs' main images with their credits, by POI ID; map POIs carry only the URL. */
-      mainImages: Object.fromEntries(
-        published.pois.flatMap(({ id, mainImage }) => (mainImage ? [[id, mainImage]] : [])),
-      ),
-      publishedCounts: { places: published.pois.length, people: published.peopleCount ?? 0 },
-      /** Only the repository's example places set this, so the site can label them. */
-      isExample: false,
-      /** The POI a link names by slug or ID; see `findLinkedPoi`. */
-      findLinkedPoi: (link: string | null | undefined) => findLinkedPoi(visitorCity.pois, link),
-    };
+    const map = maps.get(published) ?? toMap(published);
+    maps.set(published, map);
+    return map;
   };
 
   return {

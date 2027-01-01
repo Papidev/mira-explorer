@@ -53,6 +53,18 @@ describe("Visitor Content map", () => {
     expect(map.publishedCounts).toEqual({ places: 1, people: 3 });
   });
 
+  it("prepares the places once until the content changes", async () => {
+    let city = online;
+    const visitorContent = contentOf({ getCity: async () => city });
+    const first = await visitorContent.map("rome");
+    expect(await visitorContent.map("rome")).toBe(first);
+
+    city = { ...online, pois: [{ ...online.pois[0], name: "Renamed Colosseum" }] };
+    expect(await visitorContent.map("rome")).toMatchObject({
+      pois: [{ name: "Renamed Colosseum" }],
+    });
+  });
+
   it("is unavailable when the online read fails", async () => {
     const visitorContent = contentOf({
       getCity: async () => {
