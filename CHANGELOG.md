@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.34.1
+
+### Patch Changes
+
+- Shorten the homepage section about Mira's name and the reasons to explore, and simplify the intro of the map filters.
+
 ## 0.34.0
 
 ### Minor Changes
