@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.33.12
+
+### Patch Changes
+
+- Remove a test setting that Vitest 5 no longer needs. Nothing changes for visitors.
+
 ## 0.33.11
 
 ### Patch Changes
