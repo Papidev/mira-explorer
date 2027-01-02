@@ -8,12 +8,14 @@ export const StoryText = ({
   textFormat,
   tree,
   onOpenPerson,
+  onOpenPoi,
 }: {
   text: string;
   emphasis?: string[];
   textFormat?: "markdown";
   tree?: Root;
   onOpenPerson?: (personId: string) => void;
+  onOpenPoi?: (poiId: string) => void;
 }) => {
   if (tree || textFormat === "markdown")
     return (
@@ -22,6 +24,7 @@ export const StoryText = ({
         tree={tree}
         inline={textFormat !== "markdown"}
         onOpenPerson={onOpenPerson}
+        onOpenPoi={onOpenPoi}
       />
     );
   const parts: ReactNode[] = [];

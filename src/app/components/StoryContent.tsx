@@ -1,6 +1,6 @@
 import type { HistoryInsight, PublicStoryContent } from "@/server/storyWorkflow/storyContent";
 import { Topic } from "@/app/components/Topic/Topic";
-import { useStoryText } from "@/app/components/StoryText/useStoryText";
+import { useStoryText, type PoiLinks } from "@/app/components/StoryText/useStoryText";
 import { StoryText } from "@/app/components/StoryText";
 import { WikipediaLinks } from "@/app/components/WikipediaLinks";
 import { personPath } from "@/utils/poiLink";
@@ -51,10 +51,14 @@ export const StoryContent = ({
   content,
   period,
   onOpenPerson,
+  poiLinks,
+  onOpenPoi,
 }: {
   content: PublicStoryContent;
   period?: string;
   onOpenPerson?: (personId: string) => void;
+  poiLinks?: PoiLinks;
+  onOpenPoi?: (poiId: string) => void;
 }) => {
   const history = [...content.topics.history].sort((left, right) => {
     if (!left.time && !right.time) return 0;
@@ -63,7 +67,7 @@ export const StoryContent = ({
     return left.time.startYear - right.time.startYear;
   });
 
-  const text = useStoryText(content, history, Boolean(onOpenPerson));
+  const text = useStoryText(content, history, Boolean(onOpenPerson), poiLinks);
 
   return (
     <div className="text-ink space-y-6 text-base/7">
@@ -72,12 +76,13 @@ export const StoryContent = ({
           {...text.introduction[0]}
           textFormat={content.textFormat}
           onOpenPerson={onOpenPerson}
+          onOpenPoi={onOpenPoi}
         />
       ) : (
         <div className="space-y-4">
           {text.introduction.map((paragraph, index) => (
             <p key={index} className="whitespace-pre-line">
-              <StoryText {...paragraph} onOpenPerson={onOpenPerson} />
+              <StoryText {...paragraph} onOpenPerson={onOpenPerson} onOpenPoi={onOpenPoi} />
             </p>
           ))}
         </div>
@@ -122,10 +127,15 @@ export const StoryContent = ({
                     {...text.history[index]}
                     textFormat={content.textFormat}
                     onOpenPerson={onOpenPerson}
+                    onOpenPoi={onOpenPoi}
                   />
                 ) : (
                   <p>
-                    <StoryText {...text.history[index]} onOpenPerson={onOpenPerson} />
+                    <StoryText
+                      {...text.history[index]}
+                      onOpenPerson={onOpenPerson}
+                      onOpenPoi={onOpenPoi}
+                    />
                   </p>
                 )}
               </li>
@@ -140,6 +150,7 @@ export const StoryContent = ({
             key={index}
             {...paragraph}
             onOpenPerson={onOpenPerson}
+            onOpenPoi={onOpenPoi}
             textFormat={content.textFormat}
           />
         ))}
@@ -151,6 +162,7 @@ export const StoryContent = ({
             key={index}
             {...paragraph}
             onOpenPerson={onOpenPerson}
+            onOpenPoi={onOpenPoi}
             textFormat={content.textFormat}
           />
         ))}

@@ -8,6 +8,7 @@ import { PoiImageGallery } from "@/app/components/PoiImageGallery";
 import { StoryContent } from "@/app/components/StoryContent";
 import { ImageAttribution } from "@/app/components/ImageAttribution";
 import type { usePoiStoryContent } from "@/app/components/usePoiStoryContent";
+import type { PoiLinks } from "@/app/components/StoryText/useStoryText";
 import { Heading } from "./Heading";
 
 type StoryState = ReturnType<typeof usePoiStoryContent>;
@@ -20,6 +21,8 @@ export const PoiDetails = ({
   width,
   excludedByFilters,
   onOpenPerson,
+  poiLinks,
+  onOpenPoi,
 }: {
   poi: Poi;
   story: StoryState;
@@ -28,6 +31,8 @@ export const PoiDetails = ({
   width: number;
   excludedByFilters: boolean;
   onOpenPerson: (personId: string) => void;
+  poiLinks: PoiLinks;
+  onOpenPoi?: (poiId: string) => void;
 }) => {
   const [failedMainImageUrl, setFailedMainImageUrl] = useState<string | null>(null);
   const [loadedWideImageUrl, setLoadedWideImageUrl] = useState<string | null>(null);
@@ -102,6 +107,8 @@ export const PoiDetails = ({
             content={content}
             period={detail ? undefined : poi.period}
             onOpenPerson={onOpenPerson}
+            poiLinks={poiLinks}
+            onOpenPoi={onOpenPoi}
           />
         ) : (
           <p className="text-ink-muted mt-4">This place is unavailable.</p>

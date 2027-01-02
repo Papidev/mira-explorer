@@ -4,9 +4,10 @@ import { categoryFilter } from "@/types/PoiCategory/filter";
 import type { Poi } from "@/types/Poi";
 
 /**
- * The visitor's Category Filter and how it treats the open POI. A POI opened from search stays
- * open and on the map even when the filter hides it. A hidden POI opened another way, such as a
- * shared link, resets the filter to show it. Changing the filter closes an open POI it hides.
+ * The visitor's Category Filter and how it treats the open POI. A POI opened from search or a
+ * Story's link stays open and on the map even when the filter hides it. A hidden POI opened
+ * another way, such as a shared link, resets the filter to show it. Changing the filter closes an
+ * open POI it hides.
  */
 export const useCategoryFilter = (
   definitions: PoiCategoryDefinition[],
@@ -43,7 +44,7 @@ export const useCategoryFilter = (
   return {
     filter,
     selectedPoi,
-    /** The open POI came from search and the filter hides it. */
+    /** The open POI came from search or a Story's link and the filter hides it. */
     searchExcluded,
     markers,
     selectCategories: (next: PoiCategory[]) => {
@@ -51,7 +52,7 @@ export const useCategoryFilter = (
       if (selectedPoi && !searched && categoryFilter(definitions, pois, next).excludes(selectedPoi))
         selectPoi(null);
     },
-    /** Call before opening a POI chosen in search. */
+    /** Call before opening a POI chosen in search or in a Story. */
     markSearched: setSearchPoiId,
   };
 };
