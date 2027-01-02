@@ -40,8 +40,9 @@ export const PoiDetails = ({
     <>
       {mainImageUrl && mainImageUrl !== failedMainImageUrl ? (
         <figure>
-          {/* On short screens, such as a phone held sideways, the cap keeps the name in view. */}
-          <div className="bg-surface-muted relative aspect-video w-full shrink-0 overflow-hidden [@media(height<32rem)]:max-h-[40dvh]">
+          {/* The caps keep the name in view on short screens, such as a phone held sideways, and in
+              the bottom sheet preview: half the screen minus the header, handle, caption and name. */}
+          <div className="bg-surface-muted relative aspect-video w-full shrink-0 overflow-hidden group-data-[snap=full]/sheet:max-h-[min(56.25vw,40dvh)] group-data-[snap=peek]/sheet:max-h-[max(4rem,calc(50dvh-12.5rem))] motion-safe:transition-[max-height] [@media(height<32rem)]:max-h-[40dvh]">
             <Image
               src={mainImageUrl}
               alt={`Main image of ${detail?.name ?? poi.name}`}
@@ -83,7 +84,7 @@ export const PoiDetails = ({
           )}
         </figure>
       ) : detail ? (
-        <div className="bg-surface-muted text-ink-subtle flex aspect-video items-center justify-center gap-2 text-sm [@media(height<32rem)]:max-h-[40dvh]">
+        <div className="bg-surface-muted text-ink-subtle flex aspect-video items-center justify-center gap-2 text-sm group-data-[snap=full]/sheet:max-h-[min(56.25vw,40dvh)] group-data-[snap=peek]/sheet:max-h-[max(4rem,calc(50dvh-12.5rem))] motion-safe:transition-[max-height] [@media(height<32rem)]:max-h-[40dvh]">
           <PhotoIcon className="size-6" aria-hidden="true" />
           Image unavailable
         </div>
