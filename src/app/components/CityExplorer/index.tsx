@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { Search } from "./Search";
 import { useFilterSwipe } from "./useFilterSwipe";
 import { useSelectedPoi } from "./useSelectedPoi";
+import { usePersonView } from "./usePersonView";
 import { useCategoryFilter } from "./useCategoryFilter";
 import { useEffect, useMemo, useState } from "react";
 import { PanelResizeHandle } from "@/app/components/ui/PanelResizeHandle";
@@ -87,6 +88,7 @@ export const CityExplorer = ({
     initialPersonSlug,
     poisStatus === "ready",
   );
+  usePersonView(citySlug, selectedPersonSlug);
   const { filter, selectedPoi, searchExcluded, markers, selectCategories, markSearched } =
     useCategoryFilter(categoryDefinitions, pois, selectedPoiId, selectPoi);
   const visiblePois = filter.visible;

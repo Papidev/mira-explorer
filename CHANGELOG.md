@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.35.0
+
+### Minor Changes
+
+- Count People opened on the map in Web Analytics, as views of their own page.
+
 ## 0.34.2
 
 ### Patch Changes

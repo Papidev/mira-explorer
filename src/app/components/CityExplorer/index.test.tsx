@@ -848,6 +848,56 @@ describe("visitor place search", () => {
     },
   );
 
+  describe("Person views in Web Analytics", () => {
+    const openSharedPerson = async () => {
+      server.use(
+        http.get("*/api/people/by-slug/vespasian", () =>
+          HttpResponse.json({
+            person: { id: "person-id", name: "Vespasian", description: [], curiosities: [] },
+          }),
+        ),
+      );
+      window.history.replaceState(null, "", "/rome/museum?person=vespasian");
+      render(
+        <CityExplorer
+          citySlug="rome"
+          cityName="Rome"
+          coordinates={[12.5, 41.9]}
+          initialZoom={15}
+          pois={pois}
+        />,
+      );
+      expect(await screen.findByRole("heading", { name: "Vespasian" })).toBeInTheDocument();
+    };
+    // The analytics script, absent here, sends what is waiting in this queue.
+    const personView = ["pageview", { route: "/rome/[...slug]", path: "/people/vespasian" }];
+    // Other tests open People too, and leave their views in the queue.
+    beforeEach(() => {
+      delete window.va;
+      delete window.vaq;
+    });
+    afterEach(() => localStorage.removeItem("va-disable"));
+
+    it("counts each opening as a view of the Person's page, but not going back to the place", async () => {
+      await openSharedPerson();
+      expect(window.vaq).toEqual([personView]);
+
+      await userEvent.setup().click(screen.getByRole("button", { name: "Back to A Museum" }));
+      expect(screen.getByRole("heading", { name: "A Museum" })).toBeInTheDocument();
+      expect(window.vaq).toEqual([personView]);
+
+      window.history.back();
+      expect(await screen.findByRole("heading", { name: "Vespasian" })).toBeInTheDocument();
+      expect(window.vaq).toEqual([personView, personView]);
+    });
+
+    it("counts nothing when the browser opted out", async () => {
+      localStorage.setItem("va-disable", "true");
+      await openSharedPerson();
+      expect(window.vaq).toBeUndefined();
+    });
+  });
+
   it("replaces a place ID link with its canonical slug and preserves other URL parts", async () => {
     window.history.replaceState(null, "", "/rome/online-id?source=share#map");
     const historyLength = window.history.length;
