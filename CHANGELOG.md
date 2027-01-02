@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.35.1
+
+### Patch Changes
+
+- On phones, keep the place name in view when a place opens on the map, and keep Art, History and Culture on one centered line on the homepage.
+
 ## 0.35.0
 
 ### Minor Changes

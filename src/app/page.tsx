@@ -139,15 +139,15 @@ const Home = async () => {
               </div>
               <ul
                 aria-label="Mira's focus"
-                className="text-ink mt-6 flex flex-wrap gap-x-6 gap-y-3 text-xl/8 font-semibold tracking-tight sm:text-2xl/8"
+                className="text-ink mt-6 flex flex-wrap justify-center gap-x-4 gap-y-3 text-base/8 font-semibold tracking-tight sm:justify-start sm:gap-x-6 sm:text-2xl/8"
               >
                 {[
                   { label: "Art", Icon: PaintBrushIcon },
                   { label: "History", Icon: BuildingLibraryIcon },
                   { label: "Culture", Icon: SparklesIcon },
                 ].map(({ label, Icon }) => (
-                  <li key={label} className="flex items-center gap-2">
-                    <span className="bg-brand text-atlas dark:text-brand flex size-9 shrink-0 items-center justify-center rounded-full dark:bg-white/10 dark:ring-1 dark:ring-white/20">
+                  <li key={label} className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="bg-brand text-atlas dark:text-brand flex size-8 shrink-0 items-center justify-center rounded-full sm:size-9 dark:bg-white/10 dark:ring-1 dark:ring-white/20">
                       <Icon className="size-5" aria-hidden="true" />
                     </span>
                     {label}
