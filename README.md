@@ -58,6 +58,13 @@ CI skips application checks when every changed file is under `docs/` or is
 required `ci` check still runs. Other changes and manually dispatched runs use the full
 CI workflow.
 
+### Place and Person views in Web Analytics
+
+The Pages report lists each place as `/rome/<slug>` and each Person as `/people/<slug>`.
+A Person opened on the map counts as a view of `/people/<slug>` too, in any city. To see only
+those views, filter by the map's route, `/rome/[...slug]`; visits to the public page have the
+route `/people/[slug]`. Openings on the map are counted from version 0.35.0.
+
 ### Excluding your browser from Web Analytics
 
 To exclude your own visits, open the deployed site and run this in the browser console:
