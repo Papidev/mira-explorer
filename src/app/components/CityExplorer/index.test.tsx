@@ -706,6 +706,53 @@ describe("visitor place search", () => {
     expect(pressedFilters()).toEqual(["Architecture 1", "All 1"]);
   });
 
+  it("opens a place a Story mentions, centered and selected, while the filter that hides it stays", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/pois/rome/church/dialog-content", () =>
+        HttpResponse.json({
+          storyContent: {
+            introduction: "It stands beside A Museum.",
+            topics: { history: [], design: [], art: [] },
+            relatedPeople: [],
+          },
+        }),
+      ),
+      http.get(
+        "*/api/pois/rome/museum/dialog-content",
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    render(
+      <CityExplorer
+        citySlug="rome"
+        cityName="Rome"
+        coordinates={[12, 41]}
+        initialZoom={15}
+        pois={pois}
+      />,
+    );
+    await user.click(filterButton("Religion"));
+    clickMapMarker("A Church");
+    expect(mapMarkerNames()).not.toContain("A Museum");
+
+    await user.click(await screen.findByRole("link", { name: "A Museum" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "A Museum" })).toBeInTheDocument();
+    expect(selectedMapMarkerName()).toBe("A Museum");
+    // Beside the details drawer, so slightly off the place's own longitude.
+    expect((cameraUpdates.at(-1)?.center as [number, number])[0]).toBeCloseTo(12.01, 2);
+    expect(window.location.pathname).toBe("/rome/museum");
+    expect(pressedFilters()).toEqual(["Religion 2", "All 2"]);
+    expect(mapMarkerNames()).not.toContain("An Unclassified Place");
+    // Its Story was withdrawn after the map loaded: the visitor is told and can go back.
+    expect(await screen.findByText("This place is unavailable.")).toBeInTheDocument();
+
+    act(() => window.history.back());
+    expect(await screen.findByRole("link", { name: "A Museum" })).toBeInTheDocument();
+    expect(mapMarkerNames()).not.toContain("A Museum");
+    expect(pressedFilters()).toEqual(["Religion 2", "All 2"]);
+  });
+
   it("closes tablet discovery after selecting a suggestion and focuses the place", async () => {
     window.innerWidth = 800;
     const user = userEvent.setup();

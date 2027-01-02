@@ -6,11 +6,13 @@ export const Markdown = ({
   tree,
   inline = false,
   onOpenPerson,
+  onOpenPoi,
 }: {
   text: string;
   tree?: Root;
   inline?: boolean;
   onOpenPerson?: (personId: string) => void;
+  onOpenPoi?: (poiId: string) => void;
 }) => {
   const rendered = (
     <ReactMarkdown
@@ -40,16 +42,23 @@ export const Markdown = ({
         ),
         a: ({ node, children, href }) => {
           const personId = node?.properties["data-person-id"];
+          const poiId = node?.properties["data-poi-id"];
+          const open =
+            typeof personId === "string" && onOpenPerson
+              ? () => onOpenPerson(personId)
+              : typeof poiId === "string" && onOpenPoi
+                ? () => onOpenPoi(poiId)
+                : undefined;
           return (
             <a
               href={href}
               onClick={
-                typeof personId === "string" && onOpenPerson
+                open
                   ? (event) => {
-                      // Modified clicks open the Person's page, as for any link.
+                      // Modified clicks open the Person's or place's page, as for any link.
                       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
                       event.preventDefault();
-                      onOpenPerson(personId);
+                      open();
                     }
                   : undefined
               }

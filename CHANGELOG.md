@@ -1,5 +1,11 @@
 # mira-explorer
 
+## 0.36.0
+
+### Minor Changes
+
+- Link the first mention of another place in a Story to that place on the map, even when the chosen categories hide it.
+
 ## 0.35.1
 
 ### Patch Changes

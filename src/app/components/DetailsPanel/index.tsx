@@ -25,6 +25,8 @@ export const DetailsPanel = ({
   poi: selectedPoi,
   personSlug,
   onSelectPerson,
+  pois = [],
+  onOpenPoi,
   onClose,
   openRequestId = 0,
   width = DETAILS_PANEL_WIDTH,
@@ -36,6 +38,9 @@ export const DetailsPanel = ({
   poi?: Poi;
   personSlug: string | null;
   onSelectPerson: (slug: string | null) => void;
+  /** The published places a Story can link to. */
+  pois?: Poi[];
+  onOpenPoi?: (poiId: string) => void;
   onClose: () => void;
   openRequestId?: number;
   width?: number;
@@ -138,6 +143,8 @@ export const DetailsPanel = ({
               }
               width={width}
               excludedByFilters={excludedByFilters}
+              poiLinks={{ citySlug, poiId: poi.id, pois }}
+              onOpenPoi={onOpenPoi}
               onOpenPerson={(personId) =>
                 onSelectPerson(
                   story.content?.relatedPeople.find((related) => related.personId === personId)

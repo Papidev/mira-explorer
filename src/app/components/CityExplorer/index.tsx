@@ -109,9 +109,10 @@ export const CityExplorer = ({
     if (poiId === selectedPoiId) setOpenRequestId((current) => current + 1);
     setSidebarOpen((current) => (current === false ? false : null));
   };
-  const searchPoi = (poi: Poi) => {
-    markSearched(poi.id);
-    openPoi(poi.id);
+  // From search or a Story's link, which reach places the filter hides.
+  const openAnyPoi = (poiId: string) => {
+    markSearched(poiId);
+    openPoi(poiId);
   };
   const detailsOpen = Boolean(selectedPoi || selectedPersonSlug);
   const shownDetailsWidth = Math.min(detailsWidth, Math.round(viewportWidth * DETAILS_MAX_SHARE));
@@ -148,7 +149,7 @@ export const CityExplorer = ({
           selectedPoiId={selectedPoiId}
           onSelectCategories={selectCategories}
           onOpenPoi={openPoi}
-          onSearchPoi={detailsAsSheet ? undefined : searchPoi}
+          onSearchPoi={detailsAsSheet ? undefined : (poi) => openAnyPoi(poi.id)}
           onClose={() => setSidebarOpen(false)}
         />
         <PanelResizeHandle edge="right" label="Resize filters panel" onResize={setSidebarWidth} />
@@ -168,7 +169,12 @@ export const CityExplorer = ({
         {detailsAsSheet && (
           // Phones search from a bar over the map; the details sheet and filters cover it.
           <div className="absolute inset-x-2 top-2 z-10">
-            <Search variant="floating" pois={pois} poisStatus={poisStatus} onSelect={searchPoi} />
+            <Search
+              variant="floating"
+              pois={pois}
+              poisStatus={poisStatus}
+              onSelect={(poi) => openAnyPoi(poi.id)}
+            />
           </div>
         )}
         {poisStatus === "failed" && (
@@ -204,6 +210,8 @@ export const CityExplorer = ({
           onSelectPerson={selectPerson}
           openRequestId={openRequestId}
           poi={selectedPoi}
+          pois={catalogPois}
+          onOpenPoi={openAnyPoi}
           excludedByFilters={searchExcluded}
           width={shownDetailsWidth}
           onResize={setDetailsWidth}
